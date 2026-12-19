@@ -1,0 +1,22 @@
+[package]
+name = "hisamdb"
+version = "1.2.0"
+edition = "2021"
+authors = ["Ahmet GÜN"]
+license = "MIT"
+description = "HisamDB Native Rust Edition — Zero-dependency, SIMD-accelerated, hybrid-search & RAG vector database"
+repository = "https://github.com/Ahmet003-cod/HisamDB"
+readme = "README.md"
+keywords = ["vector-database", "ann", "hnsw", "bm25", "rag"]
+categories = ["database-implementations", "science", "algorithms"]
+
+[dependencies]
+
+[[bin]]
+name = "hisamdb_bench"
+path = "src/bin/hisamdb_bench.rs"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

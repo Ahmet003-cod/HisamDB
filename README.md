@@ -1,16 +1,40 @@
 # HisamDB ⚔️
 
-[![Version](https://img.shields.io/badge/version-1.1.0-blue.svg)](https://github.com/Ahmet003-cod/HisamDB/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)](https://github.com/Ahmet003-cod/HisamDB/blob/main/CHANGELOG.md)
 [![CI](https://github.com/Ahmet003-cod/HisamDB/actions/workflows/ci.yml/badge.svg)](https://github.com/Ahmet003-cod/HisamDB/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/hisamdb.svg)](https://pypi.org/project/hisamdb/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/Ahmet003-cod/HisamDB/blob/main/LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-brightgreen.svg)](https://www.python.org/)
-[![Core Dependencies: NumPy](https://img.shields.io/badge/core%20dependencies-NumPy%20only-blueviolet.svg)](https://github.com/Ahmet003-cod/HisamDB/blob/main/requirements.txt)
-[![Tests: 95/95 Passing](https://img.shields.io/badge/tests-95%2F95%20passing-success.svg)](https://github.com/Ahmet003-cod/HisamDB/tree/main/tests)
+[![Rust Edition: Zero-Dep](https://img.shields.io/badge/rust-zero--dependency-orange.svg)](https://github.com/Ahmet003-cod/HisamDB/tree/main/rust/hisamdb-rs)
+[![Tests: 95 Python + 6 Rust Suites](https://img.shields.io/badge/tests-95%20Py%20%2B%20Rust%20passing-success.svg)](https://github.com/Ahmet003-cod/HisamDB/tree/main/tests)
 
-**HisamDB** *(**H**ybrid **I**ndexed **S**IMD **A**NN **M**emory **DB** — "Hisâm": keskin kılıç / cutting-edge)*, yapay zekâ uygulamaları (RAG, anlamsal arama, sohbet botları, öneri sistemleri) için geliştirilmiş; **yüksek performanslı**, **ultra düşük bellek (RAM) tüketimli**, **hibrit arama (Vektör + Metin)** destekli, **çökme korumalı (WAL)** ve çekirdeğinde **yalnızca `numpy`** gerektiren açık kaynaklı bir Python Vektör Veritabanıdır.
+**HisamDB** *(**H**ybrid **I**ndexed **S**IMD **A**NN **M**emory **DB** — "Hisâm": keskin kılıç / cutting-edge)*, yapay zekâ uygulamaları (RAG, anlamsal arama, sohbet botları, öneri sistemleri) için geliştirilmiş; **yüksek performanslı**, **ultra düşük bellek (RAM) tüketimli**, **hibrit arama (Vektör + Metin)** destekli, **çökme korumalı (WAL)** ve **çift-dilli (Dual-Edition)** açık kaynaklı bir Vektör Veritabanıdır.
 
-Gömülü Python kütüphanesi olarak tek satırda başlayabilir, `asyncio` ile binlerce eşzamanlı sorgu çalıştırabilir veya yerleşik **FastAPI + Docker REST sunucusu** ile üretim ortamına çıkabilirsiniz.
+### 🚀 Sürümünüzü Seçin (Dual-Edition — `v1.2.0`)
+
+| Sürüm | Klasör / Kurulum | Öne Çıkan Özellikler | Ne Zaman Seçmeli? |
+|---|---|---|---|
+| **🐍 Python / NumPy Edition** (`v1.1.0`) | [`hisamdb/`](https://github.com/Ahmet003-cod/HisamDB/tree/main/hisamdb) · `pip install hisamdb` | Yalnızca `numpy` çekirdek, **95/95 test**, `AsyncHisamDB`, FastAPI REST + Docker, resmi **LangChain & LlamaIndex** adaptörleri | LLM/RAG prototipleme, Jupyter, Python mikroservis, LangChain/LlamaIndex |
+| **🦀 Native Rust Edition** (`v1.2.0`) | [`rust/hisamdb-rs/`](https://github.com/Ahmet003-cod/HisamDB/tree/main/rust/hisamdb-rs) · `cargo add` / path | **0 harici crate bağımlılığı**, `AVX2+FMA3+F16C+POPCNT`, **saf Rust HNSW**, GIL'siz `std::thread::scope`, **`26.5 MB` süreç RSS**, **`14 µs` WAL silme** | Üretim sistemleri, düşük RAM / edge, yüksek QPS, sıfır bağımlılıklı tek binary |
+
+> 📖 Detaylı Türkçe karşılaştırma ve karar tablosu: **[`docs/RUST_VS_PYTHON.md`](https://github.com/Ahmet003-cod/HisamDB/blob/main/docs/RUST_VS_PYTHON.md)** · 🦀 Bağımsız Rust dokümanı: **[`rust/hisamdb-rs/README.md`](https://github.com/Ahmet003-cod/HisamDB/blob/main/rust/hisamdb-rs/README.md)**
+
+![HisamDB v1.2.0 Native Rust vs Python/NumPy vs C++ FAISS Hız ve Doğruluk Kıyaslaması](https://raw.githubusercontent.com/Ahmet003-cod/HisamDB/main/docs/assets/rust_vs_python_latency.png)
+
+![HisamDB v1.2.0 Gerçek Süreç RAM (RSS), Disk Boyutu ve Yaşam Döngüsü](https://raw.githubusercontent.com/Ahmet003-cod/HisamDB/main/docs/assets/rust_vs_python_storage_ram.png)
+
+| Karşılaştırma Özeti (Aynı Donanım & Veri Seti) | Native Rust (`v1.2.0`) | Python / NumPy (`v1.1.0`) | C++ FAISS `1.13.2` |
+|---|---:|---:|---:|
+| **`100K×128D` HNSW (`M=16, efS=64`)** | **`0.201 ms` (4,606 QPS, R=`0.970`)** | `0.293 ms` (3,319 QPS, R=`0.951`) | `0.207 ms` (4,238 QPS, R=`0.961`) |
+| **`100K×128D` IVF-PQ (`M=16`)** | **`0.267 ms` (3,709 QPS, R=`0.282`)** | `1.208 ms` (714 QPS, R=`0.274`) | `0.242 ms` (4,065 QPS, R=`0.200`) |
+| **`50K×768D` INT8 Scalar** | **`12.12 ms` (81.7 QPS, R=`0.982`)** | `52.63 ms` (18.0 QPS, R=`0.982`) | `16.00 ms` (62.8 QPS, R=`0.973`) |
+| **8 Çekirdek Paralel `batch_search` (HNSW / IVF-PQ)** | **`16,301` / `15,916 QPS`** | `9,608` / `903 QPS` | — |
+| **`10K` Türkçe Hibrit RAG (Dense + BM25 + RRF)** | **`0.249 ms` (3,814 QPS)** | `1.183 ms` (819 QPS) | — |
+| **Gerçek Süreç RAM (RSS — `DiskIndex` / `Flat`)** | **`26.5 MB` / `73.9 MB`** | `106.1 MB` / `150.5 MB` | — |
+| **Tekil Tombstone+WAL Silme (`P50`)** | **`14.3 µs` / `30.6 µs`** | `314.0 µs` / `200.3 µs` | — |
+| **Toplu Ekleme (`Flat` `vektör/sn`)** | **`1,457,641 v/s`** | `67,241 v/s` | — |
+
+Gömülü Python kütüphanesi olarak tek satırda başlayabilir, `asyncio` ile binlerce eşzamanlı sorgu çalıştırabilir, yerleşik **FastAPI + Docker REST sunucusu** ile üretim ortamına çıkabilir veya sıfır bağımlılıklı **Native Rust crate'i (`rust/hisamdb-rs/`)** ile doğrudan yüksek performanslı servisler geliştirebilirsiniz.
 
 > **Felsefe:** *Cutting-Edge Performance + Ultra-Low Memory + Fast Retrieval + Reliable Storage + Developer Friendly*
 
@@ -364,8 +388,8 @@ client.close()
 
 ```text
 HisamDB/
-├── hisamdb/
-│   ├── __init__.py             # Ana paket arayüzü (v1.0.0)
+├── hisamdb/                    # Python / NumPy Edition (v1.1.0, pip install hisamdb)
+│   ├── __init__.py             # Ana paket arayüzü (v1.1.0)
 │   ├── client.py               # HisamDB, PersistentClient, EphemeralClient, Snapshot & Multi-Tenant
 │   ├── collection.py           # Collection koordinatörü (RWLock, Optimizer, Hybrid/RAG, Tombstone, WAL, BG)
 │   ├── types.py                # QueryPlan, QueryResult, SearchResultItem ve özel hatalar
@@ -380,25 +404,37 @@ HisamDB/
 │   ├── integrations/           # Resmi LangChain (HisamDBVectorStore) & LlamaIndex (HisamDBLlamaIndexStore) + BLAS MMR
 │   ├── distance.py             # Klasik mesafe uyumluluk cephesi -> metrics/
 │   └── ivf_index.py            # Klasik IVF uyumluluk cephesi -> indexes/ivf.py
+├── rust/
+│   └── hisamdb-rs/             # Native Rust Edition (v1.2.0, 0 harici crate bağımlılığı!)
+│       ├── Cargo.toml          # Bağımsız crate bildirimi (boş [dependencies])
+│       ├── README.md           # Bağımsız Rust kurulum ve hızlı başlangıç dokümanı
+│       ├── src/                # simd, quantization, index (saf Rust HNSW/Disk), filtering, search, storage, WAL, db
+│       ├── src/bin/hisamdb_bench.rs  # Ortak veri setli Rust benchmark çalıştırıcısı
+│       ├── examples/quickstart.rs    # Çalışan uçtan uca Rust demosu
+│       └── tests/integration_tests.rs # Birim, SIMD parite, HNSW/Disk, WAL kurtarma ve paralellik testleri
 ├── kernels_experimental/
 │   ├── hisam_simd.rs           # Opsiyonel sıfır-bağımlılıklı Rust AVX2+FMA3+POPCNT çekirdeği
 │   ├── avx2_dot_product.c      # Referans C/AVX2 SIMD örneği
 │   └── README.md               # Tek komutla derleme & Python kullanımı
 ├── benchmarks/
 │   ├── run_benchmarks*.py      # Faz 1..6 (10K → 1M, 384D–1536D, Hybrid, Async, HTTP REST, Native SIMD)
-│   ├── generate_charts.py      # Gerçek JSON sonuçlarından 6 görsel PNG üreticisi
+│   ├── run_benchmarks_rust_vs_python.py  # Dual-Edition (Rust vs Python/NumPy vs FAISS) ortak veri seti benchmarkı
+│   ├── generate_charts.py      # Faz 1..6 gerçek JSON grafik üreticisi (6 PNG)
+│   ├── generate_rust_vs_python_charts.py # Dual-Edition karşılaştırma grafikleri üreticisi (2 PNG)
 │   └── results/                # Ham JSON ve CSV ölçüm kayıtları
 ├── docs/
-│   ├── assets/                 # README ve rapor görselleri (6 yüksek çözünürlüklü PNG)
+│   ├── assets/                 # README ve rapor görselleri (8 yüksek çözünürlüklü PNG)
+│   ├── RUST_VS_PYTHON.md       # Yalın Türkçe Rust vs Python hız/RAM/GIL raporu ve karar tablosu
+│   ├── INTEGRATIONS.md         # Resmi LangChain & LlamaIndex entegrasyon rehberi
 │   ├── API_SERVER.md           # REST API, güvenlik, Prometheus, SDK ve Docker dağıtım rehberi
 │   ├── RELIABILITY.md          # Açık ACID garanti matrisi, WAL ve eşzamanlılık sözleşmesi
 │   └── ARCHITECTURE_SCALE_RESEARCH.md  # Native SIMD, GPU/CUDA ve v2.x Dağıtık Mimari araştırma raporu
-├── tests/                      # 90/90 birim, bütünlük, WAL, hibrit/RAG, async, stres, REST ve SIMD parite testi
-├── examples/                   # 7 çalışan örnek (quickstart..async..REST sunucu + SDK)
+├── tests/                      # 95/95 Python birim, bütünlük, WAL, hibrit/RAG, async, stres, REST, entegrasyon & SIMD testi
+├── examples/                   # 8 çalışan Python örneği (quickstart..async..REST..LangChain/LlamaIndex)
 ├── Dockerfile                  # Çok aşamalı non-root üretim imajı (HEALTHCHECK dahil)
 ├── docker-compose.yml          # Kalıcı hacimli ve ortam yapılandırmalı Compose tanımı
 ├── ARCHITECTURE_AUDIT.md       # Başlangıç mimari ve performans denetimi
-├── BENCHMARK_REPORT.md         # Tam bilimsel benchmark raporu (Faz 1..6)
+├── BENCHMARK_REPORT.md         # Tam bilimsel benchmark raporu (Faz 1..6 + v1.2.0 Dual-Edition)
 ├── ROADMAP.md                  # 6/6 fazı tamamlanmış mühendislik yol haritası
 └── CHANGELOG.md                # Sürüm geçmişi
 ```
@@ -407,32 +443,42 @@ HisamDB/
 
 ## 🗺️ Dokümantasyon
 
+- [`docs/RUST_VS_PYTHON.md`](https://github.com/Ahmet003-cod/HisamDB/blob/main/docs/RUST_VS_PYTHON.md) — **Native Rust vs Python/NumPy vs C++ FAISS** karşılaştırması ve "Ne Zaman Hangi Sürümü İndirmeli?" karar tablosu
+- [`rust/hisamdb-rs/README.md`](https://github.com/Ahmet003-cod/HisamDB/blob/main/rust/hisamdb-rs/README.md) — Sıfır bağımlılıklı **Native Rust Edition** bağımsız crate dokümanı
 - [`docs/INTEGRATIONS.md`](https://github.com/Ahmet003-cod/HisamDB/blob/main/docs/INTEGRATIONS.md) — Resmi LangChain & LlamaIndex adaptörleri, 11x–30x BLAS MMR kıyaslaması ve üretim örnekleri
-- [`BENCHMARK_REPORT.md`](https://github.com/Ahmet003-cod/HisamDB/blob/main/BENCHMARK_REPORT.md) — Tüm fazların tam ölçüm tabloları (`10K → 1M`, `128D–1536D`, SIMD, Hibrit RAG, Async, HTTP REST)
+- [`BENCHMARK_REPORT.md`](https://github.com/Ahmet003-cod/HisamDB/blob/main/BENCHMARK_REPORT.md) — Tüm fazların tam ölçüm tabloları (`10K → 1M`, `128D–1536D`, SIMD, Hibrit RAG, Async, HTTP REST, Dual-Edition Rust vs Python)
 - [`docs/ARCHITECTURE_SCALE_RESEARCH.md`](https://github.com/Ahmet003-cod/HisamDB/blob/main/docs/ARCHITECTURE_SCALE_RESEARCH.md) — Native Rust SIMD analizi, GPU/CUDA fizibilitesi ve `v2.x` dağıtık sharding/Raft/gRPC taslağı
 - [`docs/API_SERVER.md`](https://github.com/Ahmet003-cod/HisamDB/blob/main/docs/API_SERVER.md) — FastAPI REST sunucusu, SHA-256 Auth/Tenant güvenliği, Prometheus `/metrics`, Python SDK ve Docker
 - [`docs/RELIABILITY.md`](https://github.com/Ahmet003-cod/HisamDB/blob/main/docs/RELIABILITY.md) — Açık ACID garanti matrisi, `wal_sync` modları, çökme kurtarma ve eşzamanlılık sözleşmesi
 - [`ARCHITECTURE_AUDIT.md`](https://github.com/Ahmet003-cod/HisamDB/blob/main/ARCHITECTURE_AUDIT.md) — Başlangıç denetimi ve çözülen darboğazların kökeni
-- [`ROADMAP.md`](https://github.com/Ahmet003-cod/HisamDB/blob/main/ROADMAP.md) & [`CHANGELOG.md`](https://github.com/Ahmet003-cod/HisamDB/blob/main/CHANGELOG.md) — Tamamlanan 6 fazın yol haritası ve sürüm notları
+- [`ROADMAP.md`](https://github.com/Ahmet003-cod/HisamDB/blob/main/ROADMAP.md) & [`CHANGELOG.md`](https://github.com/Ahmet003-cod/HisamDB/blob/main/CHANGELOG.md) — Tamamlanan yol haritası ve sürüm notları
 
 ---
 
 ## 🧪 Test, Benchmark ve Grafik Üretimi
 
 ```bash
-# Tüm testler (90/90):
+# Python Edition — tüm testler (95/95):
 python -m unittest discover -s tests -v
 
-# Faz 6 1M / 1536D / Native SIMD benchmark paketi:
-python benchmarks/run_benchmarks_v10.py
+# Native Rust Edition — tüm testler ve quickstart demosu:
+cargo test --release --manifest-path rust/hisamdb-rs/Cargo.toml
+cargo run --release --example quickstart --manifest-path rust/hisamdb-rs/Cargo.toml
 
-# Gerçek JSON sonuçlarından tüm grafikleri yeniden üret:
+# Dual-Edition (Rust vs Python/NumPy vs C++ FAISS) ortak veri seti benchmarkı & grafikleri:
+cargo build --release --bin hisamdb_bench --manifest-path rust/hisamdb-rs/Cargo.toml
+python benchmarks/run_benchmarks_rust_vs_python.py
+python benchmarks/generate_rust_vs_python_charts.py
+
+# Faz 6 1M / 1536D / Native SIMD benchmark paketi ve grafikleri:
+python benchmarks/run_benchmarks_v10.py
 python benchmarks/generate_charts.py
 
-# Uçtan uca demolar:
+# Uçtan uca Python demoları:
 python examples/05_hybrid_rag_and_reliability.py
 python examples/06_async_and_parallel.py
 python examples/07_rest_server_and_sdk.py
+python examples/08_langchain_and_llamaindex.py
 ```
 
 ---

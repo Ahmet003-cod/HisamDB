@@ -334,3 +334,20 @@ Canlı yerel Uvicorn sunucusu (`SHA-256 Bearer Auth` + Pydantic v2 doğrulama + 
 | **OpenAI-1536D** | MVDB HNSW / FAISS HNSW | **0.405** / 0.350 | 2,193 / 2,691 | **0.992** / 0.998 | 149.92 |
 
 > **Önemli Mimari Bulgu:** `OpenAI-1536D` embedding'lerinde **`DiskIndex (MMap)`** yalnızca **0.95 MB RAM** ile **%100.0 Recall@10** vererek bellek-içi Flat Float32'den **4.2x daha hızlı (`1.50 ms` vs `6.30 ms`)** çalışmaktadır. Detaylı Native SIMD, GPU/CUDA ve `v2.x` dağıtık mimari analizi için [`docs/ARCHITECTURE_SCALE_RESEARCH.md`](docs/ARCHITECTURE_SCALE_RESEARCH.md) raporuna bakın.
+
+---
+
+## 11. `v1.2.0` Dual-Edition: Native Rust vs Python/NumPy vs C++ FAISS (`2026-12-19`)
+
+*Ölçüm betiği: [`benchmarks/run_benchmarks_rust_vs_python.py`](benchmarks/run_benchmarks_rust_vs_python.py) · Ham veriler: [`benchmarks/results/benchmark_rust_vs_python.json`](benchmarks/results/benchmark_rust_vs_python.json) · [`.csv`](benchmarks/results/benchmark_rust_vs_python.csv) · Detaylı rehber: [`docs/RUST_VS_PYTHON.md`](docs/RUST_VS_PYTHON.md).*
+
+![HisamDB v1.2.0 Native Rust vs Python/NumPy vs C++ FAISS Hız ve Doğruluk](docs/assets/rust_vs_python_latency.png)
+
+![HisamDB v1.2.0 Gerçek Süreç RAM (RSS), Disk, Ekleme ve Silme](docs/assets/rust_vs_python_storage_ram.png)
+
+### Özet Bulgular (Aynı Ortak Binary Veri Seti & Exact FAISS Ground-Truth)
+- **Tekil Sorgu (`100K × 128D`):** Saf Rust `HNSW` (`0.201 ms`, `4,606 QPS`, R@10=`0.970`) hem Python `hnswlib` (`0.293 ms`, `3,319 QPS`, `0.951`) hem C++ `FAISS` (`0.207 ms`, `4,238 QPS`, `0.961`) değerlerini geçti. `IVF-PQ (M=16)` **`0.267 ms` (4.53x hızlı)**, `INT8` **`4.972 ms` (3.30x hızlı)**, `Binary+Rescore` **`2.389 ms` (1.86x hızlı)** ve `IVF` **`0.523 ms` (1.56x hızlı)**. *(Tekil `Flat Float32`: multi-threaded OpenBLAS nedeniyle Python `6.93 ms` vs tek çekirdek Rust AVX2 `9.31 ms`.)*
+- **Tekil Sorgu (`50K × 768D`):** Rust `INT8` **`12.116 ms` (4.34x vs Python, C++ FAISS `16.000 ms`'den hızlı!)**, `IVF-PQ (M=32)` **`0.260 ms` (4.64x vs Python, FAISS `0.350 ms`'den hızlı!)**, `Binary+Rescore` **`1.608 ms` (3.25x)**, `HNSW` **`0.497 ms` (1.40x vs `hnswlib`)**.
+- **GIL'siz Çok Çekirdek (`256 sorgu × 1/4/8t`):** Rust `HNSW` **`16,301 QPS` (5.41x)**, `IVF-PQ` **`15,916 QPS` (17.63x vs Python)**, `IVF` **`7,211 QPS` (6.37x vs Python)**, `Flat` **`614.3 QPS` (6.03x ölçeklenme)**.
+- **Türkçe Hibrit RAG (`10K` doküman, RRF):** Rust **`0.249 ms` (`3,814 QPS`, Hit@10=`0.68`)** vs Python `1.183 ms` (`819 QPS`, Hit@10=`0.71`) — **4.76x düşük P50**.
+- **İzole Süreç RAM & Yaşam Döngüsü (`100K × 128D`):** `DiskIndex` RSS **`26.49 MB`** (vs Python `106.13 MB`, **4.01x düşük**), `Flat` RSS **`73.93 MB`** (vs `150.53 MB`, **2.04x düşük**), toplu ekleme **`1,457,641 v/s` (21.7x)**, Tombstone+WAL silme P50 **`14.3 µs` / `30.6 µs`**, `DiskIndex` soğuk açılış **`60.0 ms` (2.10x hızlı)**, disk boyutu **`49.87 MB` / `99.90 MB`** (Python `55.50 MB` / `105.92 MB`).

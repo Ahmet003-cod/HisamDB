@@ -58,3 +58,15 @@ htmlcov/
 *.wal
 *.mvdbcol
 *.tmp.*
+
+# Rust Edition build artifacts & local storage files
+rust/**/target/
+rust/**/Cargo.lock
+*.hdbvec
+*.hdbcol
+*.hdbivf
+*.hdbivfpq
+*.hdbhnsw
+*.hdbdisk
+*.hdbdisk.meta
+*.hdbwal

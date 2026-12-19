@@ -31,3 +31,25 @@ jobs:
 
       - name: Run full unit test suite
         run: python -m unittest discover -s tests -v
+
+  rust-test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run Rust unit, parity, HNSW & crash-recovery tests
+        working-directory: rust/hisamdb-rs
+        run: cargo test --release
+
+      - name: Run Rust quickstart example
+        working-directory: rust/hisamdb-rs
+        run: cargo run --release --example quickstart

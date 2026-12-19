@@ -1,0 +1,783 @@
+{
+  "metadata": {
+    "python_version": "3.11.9",
+    "hisamdb_python_version": "1.1.0",
+    "hisamdb_rust_version": "1.2.0",
+    "numpy": "2.0.2",
+    "faiss": "1.13.2",
+    "hnswlib_python": true,
+    "python_native_simd_disabled": true,
+    "os": "Windows-10-10.0.26300-SP0",
+    "cpu_logical_cores": 12,
+    "ram_total_gb": 15.73,
+    "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+    "timestamp": "2026-12-19 19:35:58",
+    "rust_simd": "AVX2+FMA3+F16C+POPCNT"
+  },
+  "suite1_100k_128d": {
+    "rust": [
+      {
+        "method": "Flat Float32",
+        "n_vectors": 100000,
+        "dim": 128,
+        "build_s": 0.0,
+        "p50_ms": 9.307,
+        "p95_ms": 11.2122,
+        "qps": 105.8,
+        "recall_at_10": 1.0,
+        "ram_mb": 49.21
+      },
+      {
+        "method": "INT8 Scalar",
+        "n_vectors": 100000,
+        "dim": 128,
+        "build_s": 0.1269,
+        "p50_ms": 4.9716,
+        "p95_ms": 7.7945,
+        "qps": 187.5,
+        "recall_at_10": 0.9691,
+        "ram_mb": 12.97
+      },
+      {
+        "method": "Binary + Rescore (20x)",
+        "n_vectors": 100000,
+        "dim": 128,
+        "build_s": 0.1025,
+        "p50_ms": 2.3889,
+        "p95_ms": 4.1087,
+        "qps": 390.1,
+        "recall_at_10": 0.5695,
+        "ram_mb": 1.53
+      },
+      {
+        "method": "IVF (C=128, np=8)",
+        "n_vectors": 100000,
+        "dim": 128,
+        "build_s": 0.3959,
+        "p50_ms": 0.5227,
+        "p95_ms": 0.9154,
+        "qps": 1853.3,
+        "recall_at_10": 1.0,
+        "ram_mb": 50.04
+      },
+      {
+        "method": "IVF-PQ (C=128, np=8, M=16)",
+        "n_vectors": 100000,
+        "dim": 128,
+        "build_s": 1.8112,
+        "p50_ms": 0.2668,
+        "p95_ms": 0.4138,
+        "qps": 3708.5,
+        "recall_at_10": 0.2824,
+        "ram_mb": 5.64
+      },
+      {
+        "method": "HNSW (M=16, efS=64)",
+        "n_vectors": 100000,
+        "dim": 128,
+        "build_s": 52.3603,
+        "p50_ms": 0.2011,
+        "p95_ms": 0.3375,
+        "qps": 4605.9,
+        "recall_at_10": 0.9703,
+        "ram_mb": 63.73
+      },
+      {
+        "method": "DiskIndex (C=128, np=8)",
+        "n_vectors": 100000,
+        "dim": 128,
+        "build_s": 0.6563,
+        "p50_ms": 1.6284,
+        "p95_ms": 3.1896,
+        "qps": 562.2,
+        "recall_at_10": 1.0,
+        "ram_mb": 1.21
+      }
+    ],
+    "python_numpy": [
+      {
+        "method": "Flat Float32",
+        "n_vectors": 100000,
+        "dim": 128,
+        "build_s": 0.0,
+        "p50_ms": 6.9308,
+        "p95_ms": 8.3739,
+        "qps": 143.7,
+        "recall_at_10": 1.0,
+        "ram_mb": 49.21
+      },
+      {
+        "method": "INT8 Scalar",
+        "n_vectors": 100000,
+        "dim": 128,
+        "build_s": 0.2409,
+        "p50_ms": 16.4184,
+        "p95_ms": 20.7148,
+        "qps": 59.0,
+        "recall_at_10": 0.9691,
+        "ram_mb": 12.97
+      },
+      {
+        "method": "Binary + Rescore (20x)",
+        "n_vectors": 100000,
+        "dim": 128,
+        "build_s": 0.0347,
+        "p50_ms": 4.4326,
+        "p95_ms": 6.4241,
+        "qps": 211.7,
+        "recall_at_10": 0.5707,
+        "ram_mb": 1.53
+      },
+      {
+        "method": "IVF (C=128, np=8)",
+        "n_vectors": 100000,
+        "dim": 128,
+        "build_s": 1.4376,
+        "p50_ms": 0.8136,
+        "p95_ms": 1.212,
+        "qps": 1179.1,
+        "recall_at_10": 1.0,
+        "ram_mb": 49.21
+      },
+      {
+        "method": "IVF-PQ (C=128, np=8, M=16)",
+        "n_vectors": 100000,
+        "dim": 128,
+        "build_s": 12.5384,
+        "p50_ms": 1.2082,
+        "p95_ms": 2.6019,
+        "qps": 713.9,
+        "recall_at_10": 0.2738,
+        "ram_mb": 5.62
+      },
+      {
+        "method": "HNSW (M=16, efS=64)",
+        "n_vectors": 100000,
+        "dim": 128,
+        "build_s": 5.9651,
+        "p50_ms": 0.2929,
+        "p95_ms": 0.3808,
+        "qps": 3318.9,
+        "recall_at_10": 0.9508,
+        "ram_mb": 61.04
+      },
+      {
+        "method": "DiskIndex (C=128, np=8)",
+        "n_vectors": 100000,
+        "dim": 128,
+        "build_s": 1.6373,
+        "p50_ms": 1.0615,
+        "p95_ms": 2.172,
+        "qps": 830.0,
+        "recall_at_10": 1.0,
+        "ram_mb": 1.59
+      }
+    ],
+    "faiss": [
+      {
+        "method": "Flat Float32",
+        "n_vectors": 100000,
+        "dim": 128,
+        "build_s": 0.0,
+        "p50_ms": 5.7284,
+        "p95_ms": 8.0817,
+        "qps": 167.3,
+        "recall_at_10": 1.0,
+        "ram_mb": 48.83
+      },
+      {
+        "method": "INT8 Scalar",
+        "n_vectors": 100000,
+        "dim": 128,
+        "build_s": 0.0367,
+        "p50_ms": 5.5606,
+        "p95_ms": 5.8315,
+        "qps": 184.5,
+        "recall_at_10": 0.9578,
+        "ram_mb": 12.21
+      },
+      {
+        "method": "IVF (C=128, np=8)",
+        "n_vectors": 100000,
+        "dim": 128,
+        "build_s": 0.3216,
+        "p50_ms": 0.3566,
+        "p95_ms": 0.5155,
+        "qps": 2713.3,
+        "recall_at_10": 1.0,
+        "ram_mb": 48.83
+      },
+      {
+        "method": "IVF-PQ (C=128, np=8, M=16)",
+        "n_vectors": 100000,
+        "dim": 128,
+        "build_s": 1.958,
+        "p50_ms": 0.2415,
+        "p95_ms": 0.3352,
+        "qps": 4064.8,
+        "recall_at_10": 0.1996,
+        "ram_mb": 2.29
+      },
+      {
+        "method": "HNSW (M=16, efS=64)",
+        "n_vectors": 100000,
+        "dim": 128,
+        "build_s": 4.9814,
+        "p50_ms": 0.2074,
+        "p95_ms": 0.4091,
+        "qps": 4237.7,
+        "recall_at_10": 0.9605,
+        "ram_mb": 61.04
+      }
+    ]
+  },
+  "suite1_50k_768d": {
+    "rust": [
+      {
+        "method": "Flat Float32",
+        "n_vectors": 50000,
+        "dim": 768,
+        "build_s": 0.0,
+        "p50_ms": 18.0714,
+        "p95_ms": 22.6468,
+        "qps": 54.2,
+        "recall_at_10": 1.0,
+        "ram_mb": 146.68
+      },
+      {
+        "method": "INT8 Scalar",
+        "n_vectors": 50000,
+        "dim": 768,
+        "build_s": 0.347,
+        "p50_ms": 12.1161,
+        "p95_ms": 15.7598,
+        "qps": 81.7,
+        "recall_at_10": 0.982,
+        "ram_mb": 37.0
+      },
+      {
+        "method": "Binary + Rescore (20x)",
+        "n_vectors": 50000,
+        "dim": 768,
+        "build_s": 0.3403,
+        "p50_ms": 1.6082,
+        "p95_ms": 2.5202,
+        "qps": 598.6,
+        "recall_at_10": 0.705,
+        "ram_mb": 4.58
+      },
+      {
+        "method": "IVF (C=128, np=8)",
+        "n_vectors": 50000,
+        "dim": 768,
+        "build_s": 1.2412,
+        "p50_ms": 1.2489,
+        "p95_ms": 2.3704,
+        "qps": 750.3,
+        "recall_at_10": 1.0,
+        "ram_mb": 147.43
+      },
+      {
+        "method": "IVF-PQ (C=128, np=8, M=32)",
+        "n_vectors": 50000,
+        "dim": 768,
+        "build_s": 4.5046,
+        "p50_ms": 0.2596,
+        "p95_ms": 0.3599,
+        "qps": 3759.7,
+        "recall_at_10": 0.11,
+        "ram_mb": 8.4
+      },
+      {
+        "method": "HNSW (M=16, efS=64)",
+        "n_vectors": 50000,
+        "dim": 768,
+        "build_s": 83.4038,
+        "p50_ms": 0.4969,
+        "p95_ms": 0.6011,
+        "qps": 2000.4,
+        "recall_at_10": 0.973,
+        "ram_mb": 153.93
+      },
+      {
+        "method": "DiskIndex (C=128, np=8)",
+        "n_vectors": 50000,
+        "dim": 768,
+        "build_s": 2.0008,
+        "p50_ms": 4.4727,
+        "p95_ms": 6.4077,
+        "qps": 224.8,
+        "recall_at_10": 1.0,
+        "ram_mb": 0.95
+      }
+    ],
+    "python_numpy": [
+      {
+        "method": "Flat Float32",
+        "n_vectors": 50000,
+        "dim": 768,
+        "build_s": 0.0,
+        "p50_ms": 6.3417,
+        "p95_ms": 8.0035,
+        "qps": 154.0,
+        "recall_at_10": 1.0,
+        "ram_mb": 146.68
+      },
+      {
+        "method": "INT8 Scalar",
+        "n_vectors": 50000,
+        "dim": 768,
+        "build_s": 0.7865,
+        "p50_ms": 52.6305,
+        "p95_ms": 78.3315,
+        "qps": 18.0,
+        "recall_at_10": 0.982,
+        "ram_mb": 37.0
+      },
+      {
+        "method": "Binary + Rescore (20x)",
+        "n_vectors": 50000,
+        "dim": 768,
+        "build_s": 0.0962,
+        "p50_ms": 5.2327,
+        "p95_ms": 6.2002,
+        "qps": 186.3,
+        "recall_at_10": 0.702,
+        "ram_mb": 4.58
+      },
+      {
+        "method": "IVF (C=128, np=8)",
+        "n_vectors": 50000,
+        "dim": 768,
+        "build_s": 5.9557,
+        "p50_ms": 1.5522,
+        "p95_ms": 2.6746,
+        "qps": 591.8,
+        "recall_at_10": 1.0,
+        "ram_mb": 146.68
+      },
+      {
+        "method": "IVF-PQ (C=128, np=8, M=32)",
+        "n_vectors": 50000,
+        "dim": 768,
+        "build_s": 28.4973,
+        "p50_ms": 1.2035,
+        "p95_ms": 1.7371,
+        "qps": 786.3,
+        "recall_at_10": 0.116,
+        "ram_mb": 8.37
+      },
+      {
+        "method": "HNSW (M=16, efS=64)",
+        "n_vectors": 50000,
+        "dim": 768,
+        "build_s": 6.3265,
+        "p50_ms": 0.698,
+        "p95_ms": 1.3417,
+        "qps": 1299.3,
+        "recall_at_10": 0.962,
+        "ram_mb": 152.59
+      },
+      {
+        "method": "DiskIndex (C=128, np=8)",
+        "n_vectors": 50000,
+        "dim": 768,
+        "build_s": 6.7429,
+        "p50_ms": 2.0934,
+        "p95_ms": 5.2704,
+        "qps": 384.0,
+        "recall_at_10": 1.0,
+        "ram_mb": 1.14
+      }
+    ],
+    "faiss": [
+      {
+        "method": "Flat Float32",
+        "n_vectors": 50000,
+        "dim": 768,
+        "build_s": 0.0,
+        "p50_ms": 15.906,
+        "p95_ms": 20.0953,
+        "qps": 60.6,
+        "recall_at_10": 1.0,
+        "ram_mb": 146.48
+      },
+      {
+        "method": "INT8 Scalar",
+        "n_vectors": 50000,
+        "dim": 768,
+        "build_s": 0.1115,
+        "p50_ms": 15.9999,
+        "p95_ms": 16.9097,
+        "qps": 62.8,
+        "recall_at_10": 0.973,
+        "ram_mb": 36.62
+      },
+      {
+        "method": "IVF (C=128, np=8)",
+        "n_vectors": 50000,
+        "dim": 768,
+        "build_s": 0.8497,
+        "p50_ms": 1.1463,
+        "p95_ms": 1.8339,
+        "qps": 832.1,
+        "recall_at_10": 1.0,
+        "ram_mb": 146.48
+      },
+      {
+        "method": "IVF-PQ (C=128, np=8, M=32)",
+        "n_vectors": 50000,
+        "dim": 768,
+        "build_s": 13.9941,
+        "p50_ms": 0.3497,
+        "p95_ms": 0.4481,
+        "qps": 2858.7,
+        "recall_at_10": 0.086,
+        "ram_mb": 1.91
+      },
+      {
+        "method": "HNSW (M=16, efS=64)",
+        "n_vectors": 50000,
+        "dim": 768,
+        "build_s": 6.5275,
+        "p50_ms": 0.3092,
+        "p95_ms": 0.3961,
+        "qps": 3174.0,
+        "recall_at_10": 0.987,
+        "ram_mb": 152.59
+      }
+    ]
+  },
+  "suite2_parallel_256q": {
+    "rust": [
+      {
+        "workload": "Flat Float32",
+        "n_queries": 256,
+        "threads": 1,
+        "batch_ms": 2514.771,
+        "qps": 101.8,
+        "speedup": 1.0
+      },
+      {
+        "workload": "Flat Float32",
+        "n_queries": 256,
+        "threads": 4,
+        "batch_ms": 736.775,
+        "qps": 347.5,
+        "speedup": 3.41
+      },
+      {
+        "workload": "Flat Float32",
+        "n_queries": 256,
+        "threads": 8,
+        "batch_ms": 416.716,
+        "qps": 614.3,
+        "speedup": 6.03
+      },
+      {
+        "workload": "IVF (C=128, np=8)",
+        "n_queries": 256,
+        "threads": 1,
+        "batch_ms": 141.45,
+        "qps": 1809.8,
+        "speedup": 1.0
+      },
+      {
+        "workload": "IVF (C=128, np=8)",
+        "n_queries": 256,
+        "threads": 4,
+        "batch_ms": 48.713,
+        "qps": 5255.3,
+        "speedup": 2.9
+      },
+      {
+        "workload": "IVF (C=128, np=8)",
+        "n_queries": 256,
+        "threads": 8,
+        "batch_ms": 35.501,
+        "qps": 7211.0,
+        "speedup": 3.98
+      },
+      {
+        "workload": "IVF-PQ (C=128, np=8, M=16)",
+        "n_queries": 256,
+        "threads": 1,
+        "batch_ms": 65.522,
+        "qps": 3907.1,
+        "speedup": 1.0
+      },
+      {
+        "workload": "IVF-PQ (C=128, np=8, M=16)",
+        "n_queries": 256,
+        "threads": 4,
+        "batch_ms": 16.965,
+        "qps": 15090.2,
+        "speedup": 3.86
+      },
+      {
+        "workload": "IVF-PQ (C=128, np=8, M=16)",
+        "n_queries": 256,
+        "threads": 8,
+        "batch_ms": 16.085,
+        "qps": 15915.7,
+        "speedup": 4.07
+      },
+      {
+        "workload": "HNSW (M=16, efS=64)",
+        "n_queries": 256,
+        "threads": 1,
+        "batch_ms": 85.028,
+        "qps": 3010.8,
+        "speedup": 1.0
+      },
+      {
+        "workload": "HNSW (M=16, efS=64)",
+        "n_queries": 256,
+        "threads": 4,
+        "batch_ms": 24.369,
+        "qps": 10505.0,
+        "speedup": 3.49
+      },
+      {
+        "workload": "HNSW (M=16, efS=64)",
+        "n_queries": 256,
+        "threads": 8,
+        "batch_ms": 15.704,
+        "qps": 16301.3,
+        "speedup": 5.41
+      }
+    ],
+    "python_numpy": [
+      {
+        "workload": "Flat Float32",
+        "n_queries": 256,
+        "threads": 1,
+        "batch_ms": 363.397,
+        "qps": 704.5,
+        "speedup": 1.0
+      },
+      {
+        "workload": "Flat Float32",
+        "n_queries": 256,
+        "threads": 4,
+        "batch_ms": 172.937,
+        "qps": 1480.3,
+        "speedup": 2.1
+      },
+      {
+        "workload": "Flat Float32",
+        "n_queries": 256,
+        "threads": 8,
+        "batch_ms": 167.499,
+        "qps": 1528.4,
+        "speedup": 2.17
+      },
+      {
+        "workload": "IVF (C=128, np=8)",
+        "n_queries": 256,
+        "threads": 1,
+        "batch_ms": 214.309,
+        "qps": 1194.5,
+        "speedup": 1.0
+      },
+      {
+        "workload": "IVF (C=128, np=8)",
+        "n_queries": 256,
+        "threads": 4,
+        "batch_ms": 203.216,
+        "qps": 1259.7,
+        "speedup": 1.05
+      },
+      {
+        "workload": "IVF (C=128, np=8)",
+        "n_queries": 256,
+        "threads": 8,
+        "batch_ms": 226.245,
+        "qps": 1131.5,
+        "speedup": 0.95
+      },
+      {
+        "workload": "IVF-PQ (C=128, np=8, M=16)",
+        "n_queries": 256,
+        "threads": 1,
+        "batch_ms": 347.765,
+        "qps": 736.1,
+        "speedup": 1.0
+      },
+      {
+        "workload": "IVF-PQ (C=128, np=8, M=16)",
+        "n_queries": 256,
+        "threads": 4,
+        "batch_ms": 282.285,
+        "qps": 906.9,
+        "speedup": 1.23
+      },
+      {
+        "workload": "IVF-PQ (C=128, np=8, M=16)",
+        "n_queries": 256,
+        "threads": 8,
+        "batch_ms": 283.491,
+        "qps": 903.0,
+        "speedup": 1.23
+      },
+      {
+        "workload": "HNSW (M=16, efS=64)",
+        "n_queries": 256,
+        "threads": 1,
+        "batch_ms": 67.055,
+        "qps": 3817.8,
+        "speedup": 1.0
+      },
+      {
+        "workload": "HNSW (M=16, efS=64)",
+        "n_queries": 256,
+        "threads": 4,
+        "batch_ms": 34.959,
+        "qps": 7322.9,
+        "speedup": 1.92
+      },
+      {
+        "workload": "HNSW (M=16, efS=64)",
+        "n_queries": 256,
+        "threads": 8,
+        "batch_ms": 26.645,
+        "qps": 9607.7,
+        "speedup": 2.52
+      }
+    ]
+  },
+  "suite3_hybrid_10k_tr": {
+    "rust": {
+      "n_docs": 10000,
+      "build_s": 3.242,
+      "results": [
+        {
+          "mode": "Dense-Only (HNSW)",
+          "p50_ms": 0.0597,
+          "p95_ms": 0.1803,
+          "qps": 11875.9,
+          "hit_at_1": 0.11,
+          "hit_at_10": 0.3
+        },
+        {
+          "mode": "BM25-Only (Turkish Okapi BM25)",
+          "p50_ms": 0.2416,
+          "p95_ms": 0.3367,
+          "qps": 4982.8,
+          "hit_at_1": 0.5,
+          "hit_at_10": 0.5
+        },
+        {
+          "mode": "Hybrid (Dense + BM25, RRF)",
+          "p50_ms": 0.2485,
+          "p95_ms": 0.5115,
+          "qps": 3814.0,
+          "hit_at_1": 0.15,
+          "hit_at_10": 0.68
+        }
+      ]
+    },
+    "python_numpy": {
+      "n_docs": 10000,
+      "build_s": 0.93,
+      "results": [
+        {
+          "mode": "Dense-Only (HNSW)",
+          "p50_ms": 0.1902,
+          "p95_ms": 0.3473,
+          "qps": 4304.6,
+          "hit_at_1": 0.12,
+          "hit_at_10": 0.31
+        },
+        {
+          "mode": "BM25-Only (Turkish Okapi BM25)",
+          "p50_ms": 0.5714,
+          "p95_ms": 0.791,
+          "qps": 1838.7,
+          "hit_at_1": 0.48,
+          "hit_at_10": 0.5
+        },
+        {
+          "mode": "Hybrid (Dense + BM25, RRF)",
+          "p50_ms": 1.1834,
+          "p95_ms": 1.7708,
+          "qps": 818.6,
+          "hit_at_1": 0.12,
+          "hit_at_10": 0.71
+        }
+      ]
+    }
+  },
+  "suite4_lifecycle_100k_128d": {
+    "rust": {
+      "flat": {
+        "index": "flat",
+        "n_vectors": 100000,
+        "dim": 128,
+        "ingest_ms": 68.6,
+        "ingest_vps": 1457641.0,
+        "save_ms": 360.48,
+        "disk_mb": 49.87,
+        "build_peak_rss_mb": 175.9,
+        "reload_ms": 324.08,
+        "process_rss_mb": 73.93,
+        "internal_ram_mb": 49.59,
+        "delete_p50_us": 30.6,
+        "delete_p95_us": 62.0,
+        "delete_p50_ms": 0.0306,
+        "compact_ms": 504.37
+      },
+      "disk": {
+        "index": "disk",
+        "n_vectors": 100000,
+        "dim": 128,
+        "ingest_ms": 88.1,
+        "ingest_vps": 1135084.1,
+        "save_ms": 1122.15,
+        "disk_mb": 99.9,
+        "build_peak_rss_mb": 242.51,
+        "reload_ms": 59.97,
+        "process_rss_mb": 26.49,
+        "internal_ram_mb": 1.21,
+        "delete_p50_us": 14.3,
+        "delete_p95_us": 48.45,
+        "delete_p50_ms": 0.0143,
+        "compact_ms": 1156.26
+      }
+    },
+    "python_numpy": {
+      "flat": {
+        "index": "flat",
+        "n_vectors": 100000,
+        "dim": 128,
+        "ingest_ms": 1487.18,
+        "ingest_vps": 67241.4,
+        "save_ms": 57.95,
+        "disk_mb": 55.5,
+        "reload_ms": 195.1,
+        "process_rss_mb": 150.53,
+        "internal_ram_mb": 49.59,
+        "delete_p50_us": 200.3,
+        "delete_p95_us": 539.17,
+        "delete_p50_ms": 0.2003,
+        "compact_ms": 1341.48
+      },
+      "disk": {
+        "index": "disk",
+        "n_vectors": 100000,
+        "dim": 128,
+        "ingest_ms": 3195.97,
+        "ingest_vps": 31289.4,
+        "save_ms": 1907.02,
+        "disk_mb": 105.92,
+        "reload_ms": 126.23,
+        "process_rss_mb": 106.13,
+        "internal_ram_mb": 1.59,
+        "delete_p50_us": 314.0,
+        "delete_p95_us": 1074.28,
+        "delete_p50_ms": 0.314,
+        "compact_ms": 3335.32
+      }
+    }
+  }
+}

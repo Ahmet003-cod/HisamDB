@@ -1,0 +1,73 @@
+suite,engine,method,p50_ms,p95_ms,qps,recall_or_hit10,ram_mb,extra
+suite1_100k_128d,rust,Flat Float32,9.307,11.2122,105.8,1.0,49.21,build_s=0.0
+suite1_100k_128d,rust,INT8 Scalar,4.9716,7.7945,187.5,0.9691,12.97,build_s=0.1269
+suite1_100k_128d,rust,Binary + Rescore (20x),2.3889,4.1087,390.1,0.5695,1.53,build_s=0.1025
+suite1_100k_128d,rust,"IVF (C=128, np=8)",0.5227,0.9154,1853.3,1.0,50.04,build_s=0.3959
+suite1_100k_128d,rust,"IVF-PQ (C=128, np=8, M=16)",0.2668,0.4138,3708.5,0.2824,5.64,build_s=1.8112
+suite1_100k_128d,rust,"HNSW (M=16, efS=64)",0.2011,0.3375,4605.9,0.9703,63.73,build_s=52.3603
+suite1_100k_128d,rust,"DiskIndex (C=128, np=8)",1.6284,3.1896,562.2,1.0,1.21,build_s=0.6563
+suite1_100k_128d,python_numpy,Flat Float32,6.9308,8.3739,143.7,1.0,49.21,build_s=0.0
+suite1_100k_128d,python_numpy,INT8 Scalar,16.4184,20.7148,59.0,0.9691,12.97,build_s=0.2409
+suite1_100k_128d,python_numpy,Binary + Rescore (20x),4.4326,6.4241,211.7,0.5707,1.53,build_s=0.0347
+suite1_100k_128d,python_numpy,"IVF (C=128, np=8)",0.8136,1.212,1179.1,1.0,49.21,build_s=1.4376
+suite1_100k_128d,python_numpy,"IVF-PQ (C=128, np=8, M=16)",1.2082,2.6019,713.9,0.2738,5.62,build_s=12.5384
+suite1_100k_128d,python_numpy,"HNSW (M=16, efS=64)",0.2929,0.3808,3318.9,0.9508,61.04,build_s=5.9651
+suite1_100k_128d,python_numpy,"DiskIndex (C=128, np=8)",1.0615,2.172,830.0,1.0,1.59,build_s=1.6373
+suite1_100k_128d,faiss,Flat Float32,5.7284,8.0817,167.3,1.0,48.83,build_s=0.0
+suite1_100k_128d,faiss,INT8 Scalar,5.5606,5.8315,184.5,0.9578,12.21,build_s=0.0367
+suite1_100k_128d,faiss,"IVF (C=128, np=8)",0.3566,0.5155,2713.3,1.0,48.83,build_s=0.3216
+suite1_100k_128d,faiss,"IVF-PQ (C=128, np=8, M=16)",0.2415,0.3352,4064.8,0.1996,2.29,build_s=1.958
+suite1_100k_128d,faiss,"HNSW (M=16, efS=64)",0.2074,0.4091,4237.7,0.9605,61.04,build_s=4.9814
+suite1_50k_768d,rust,Flat Float32,18.0714,22.6468,54.2,1.0,146.68,build_s=0.0
+suite1_50k_768d,rust,INT8 Scalar,12.1161,15.7598,81.7,0.982,37.0,build_s=0.347
+suite1_50k_768d,rust,Binary + Rescore (20x),1.6082,2.5202,598.6,0.705,4.58,build_s=0.3403
+suite1_50k_768d,rust,"IVF (C=128, np=8)",1.2489,2.3704,750.3,1.0,147.43,build_s=1.2412
+suite1_50k_768d,rust,"IVF-PQ (C=128, np=8, M=32)",0.2596,0.3599,3759.7,0.11,8.4,build_s=4.5046
+suite1_50k_768d,rust,"HNSW (M=16, efS=64)",0.4969,0.6011,2000.4,0.973,153.93,build_s=83.4038
+suite1_50k_768d,rust,"DiskIndex (C=128, np=8)",4.4727,6.4077,224.8,1.0,0.95,build_s=2.0008
+suite1_50k_768d,python_numpy,Flat Float32,6.3417,8.0035,154.0,1.0,146.68,build_s=0.0
+suite1_50k_768d,python_numpy,INT8 Scalar,52.6305,78.3315,18.0,0.982,37.0,build_s=0.7865
+suite1_50k_768d,python_numpy,Binary + Rescore (20x),5.2327,6.2002,186.3,0.702,4.58,build_s=0.0962
+suite1_50k_768d,python_numpy,"IVF (C=128, np=8)",1.5522,2.6746,591.8,1.0,146.68,build_s=5.9557
+suite1_50k_768d,python_numpy,"IVF-PQ (C=128, np=8, M=32)",1.2035,1.7371,786.3,0.116,8.37,build_s=28.4973
+suite1_50k_768d,python_numpy,"HNSW (M=16, efS=64)",0.698,1.3417,1299.3,0.962,152.59,build_s=6.3265
+suite1_50k_768d,python_numpy,"DiskIndex (C=128, np=8)",2.0934,5.2704,384.0,1.0,1.14,build_s=6.7429
+suite1_50k_768d,faiss,Flat Float32,15.906,20.0953,60.6,1.0,146.48,build_s=0.0
+suite1_50k_768d,faiss,INT8 Scalar,15.9999,16.9097,62.8,0.973,36.62,build_s=0.1115
+suite1_50k_768d,faiss,"IVF (C=128, np=8)",1.1463,1.8339,832.1,1.0,146.48,build_s=0.8497
+suite1_50k_768d,faiss,"IVF-PQ (C=128, np=8, M=32)",0.3497,0.4481,2858.7,0.086,1.91,build_s=13.9941
+suite1_50k_768d,faiss,"HNSW (M=16, efS=64)",0.3092,0.3961,3174.0,0.987,152.59,build_s=6.5275
+suite2_parallel_256q,rust,Flat Float32 (t=1),2514.771,,101.8,,,speedup=1.0x
+suite2_parallel_256q,rust,Flat Float32 (t=4),736.775,,347.5,,,speedup=3.41x
+suite2_parallel_256q,rust,Flat Float32 (t=8),416.716,,614.3,,,speedup=6.03x
+suite2_parallel_256q,rust,"IVF (C=128, np=8) (t=1)",141.45,,1809.8,,,speedup=1.0x
+suite2_parallel_256q,rust,"IVF (C=128, np=8) (t=4)",48.713,,5255.3,,,speedup=2.9x
+suite2_parallel_256q,rust,"IVF (C=128, np=8) (t=8)",35.501,,7211.0,,,speedup=3.98x
+suite2_parallel_256q,rust,"IVF-PQ (C=128, np=8, M=16) (t=1)",65.522,,3907.1,,,speedup=1.0x
+suite2_parallel_256q,rust,"IVF-PQ (C=128, np=8, M=16) (t=4)",16.965,,15090.2,,,speedup=3.86x
+suite2_parallel_256q,rust,"IVF-PQ (C=128, np=8, M=16) (t=8)",16.085,,15915.7,,,speedup=4.07x
+suite2_parallel_256q,rust,"HNSW (M=16, efS=64) (t=1)",85.028,,3010.8,,,speedup=1.0x
+suite2_parallel_256q,rust,"HNSW (M=16, efS=64) (t=4)",24.369,,10505.0,,,speedup=3.49x
+suite2_parallel_256q,rust,"HNSW (M=16, efS=64) (t=8)",15.704,,16301.3,,,speedup=5.41x
+suite2_parallel_256q,python_numpy,Flat Float32 (t=1),363.397,,704.5,,,speedup=1.0x
+suite2_parallel_256q,python_numpy,Flat Float32 (t=4),172.937,,1480.3,,,speedup=2.1x
+suite2_parallel_256q,python_numpy,Flat Float32 (t=8),167.499,,1528.4,,,speedup=2.17x
+suite2_parallel_256q,python_numpy,"IVF (C=128, np=8) (t=1)",214.309,,1194.5,,,speedup=1.0x
+suite2_parallel_256q,python_numpy,"IVF (C=128, np=8) (t=4)",203.216,,1259.7,,,speedup=1.05x
+suite2_parallel_256q,python_numpy,"IVF (C=128, np=8) (t=8)",226.245,,1131.5,,,speedup=0.95x
+suite2_parallel_256q,python_numpy,"IVF-PQ (C=128, np=8, M=16) (t=1)",347.765,,736.1,,,speedup=1.0x
+suite2_parallel_256q,python_numpy,"IVF-PQ (C=128, np=8, M=16) (t=4)",282.285,,906.9,,,speedup=1.23x
+suite2_parallel_256q,python_numpy,"IVF-PQ (C=128, np=8, M=16) (t=8)",283.491,,903.0,,,speedup=1.23x
+suite2_parallel_256q,python_numpy,"HNSW (M=16, efS=64) (t=1)",67.055,,3817.8,,,speedup=1.0x
+suite2_parallel_256q,python_numpy,"HNSW (M=16, efS=64) (t=4)",34.959,,7322.9,,,speedup=1.92x
+suite2_parallel_256q,python_numpy,"HNSW (M=16, efS=64) (t=8)",26.645,,9607.7,,,speedup=2.52x
+suite3_hybrid_10k_tr,rust,Dense-Only (HNSW),0.0597,0.1803,11875.9,0.3,,hit@1=0.11
+suite3_hybrid_10k_tr,rust,BM25-Only (Turkish Okapi BM25),0.2416,0.3367,4982.8,0.5,,hit@1=0.5
+suite3_hybrid_10k_tr,rust,"Hybrid (Dense + BM25, RRF)",0.2485,0.5115,3814.0,0.68,,hit@1=0.15
+suite3_hybrid_10k_tr,python_numpy,Dense-Only (HNSW),0.1902,0.3473,4304.6,0.31,,hit@1=0.12
+suite3_hybrid_10k_tr,python_numpy,BM25-Only (Turkish Okapi BM25),0.5714,0.791,1838.7,0.5,,hit@1=0.48
+suite3_hybrid_10k_tr,python_numpy,"Hybrid (Dense + BM25, RRF)",1.1834,1.7708,818.6,0.71,,hit@1=0.12
+suite4_lifecycle_100k_128d,rust,flat,324.08,0.0306,1457641.0,,73.93,"disk_mb=49.87,save_ms=360.48,del_us=30.6,compact_ms=504.37"
+suite4_lifecycle_100k_128d,rust,disk,59.97,0.0143,1135084.1,,26.49,"disk_mb=99.9,save_ms=1122.15,del_us=14.3,compact_ms=1156.26"
+suite4_lifecycle_100k_128d,python_numpy,flat,195.1,0.2003,67241.4,,150.53,"disk_mb=55.5,save_ms=57.95,del_us=200.3,compact_ms=1341.48"
+suite4_lifecycle_100k_128d,python_numpy,disk,126.23,0.314,31289.4,,106.13,"disk_mb=105.92,save_ms=1907.02,del_us=314.0,compact_ms=3335.32"

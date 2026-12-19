@@ -2,6 +2,32 @@
 
 Bu dosya HisamDB projesindeki tüm önemli değişiklikleri belgeler.
 
+## [1.2.0] - 2026-12-19 (Dual-Edition: Native Zero-Dependency Rust Crate + Bilimsel Rust vs Python/NumPy vs FAISS Benchmarkı)
+
+### Eklenenler
+- **Çift-Dilli (Dual-Edition) Mimari:** Mevcut Python/NumPy sürümü (`hisamdb/`, `v1.1.0`, **95/95 test**, LangChain & LlamaIndex dahil) ve `pip install hisamdb` yapısı hiç bozulmadan korundu; yanına bağımsız, sıfır harici crate bağımlılıklı **Native Rust Edition (`rust/hisamdb-rs/`, `hisamdb v1.2.0`)** eklendi.
+- **Rust SIMD Çekirdeği & Kuantizasyon (`rust/hisamdb-rs/src/simd.rs`, `src/quantization/`):**
+  - Çalışma zamanında algılanan `AVX2 + FMA3 + F16C + POPCNT` çekirdekleri + tam parite testli taşınabilir skaler yedekler.
+  - `Float16Quantizer`, `ScalarQuantizer` (INT8, taşmasız asimetrik), `BinaryQuantizer` (64-bit `POPCNT` + Float32 Rescore) ve paralel K-Means++ `ProductQuantizer` (L1-cache bloklu ADC).
+- **Saf Rust Çoklu İndeks Motoru (`rust/hisamdb-rs/src/index/`):**
+  - `FlatIndex`, `IVFIndex`, `IVFPQIndex` (ön-hesaplı küme-artık LUT + tek-atış `u16` ADC), harici C++ kütüphanesi gerektirmeyen **saf Rust `HNSWIndex`** (çok katmanlı graf, heuristik budama, tombstone silme, CRC32 kaydet/yükle) ve `DiskIndex` / `DiskStreamingScanner` (out-of-core düşük RAM konumsal I/O).
+- **Filtreleme, Türkçe Hibrit RAG & Multi-Tenant (`src/filtering.rs`, `src/search/`):**
+  - Ters `MetadataIndex` (`Eq, Ne, Gt, Gte, Lt, Lte, In, NotIn, Contains, Exists, And, Or, Not`, dot-path, tip güvenliği), Türkçe/Unicode uyumlu (`İ→i`, `I→ı`, `Ş/Ğ/Ü/Ö/Ç`) derlenmiş Okapi `BM25Index`, `SparseVectorIndex`, `RRF` / `MinMax` / `ZScore` füzyon ve katı `TenantCollection` yalıtımı.
+- **Depolama, WAL & GIL'siz Eşzamanlılık (`src/storage/`, `src/collection.rs`, `src/db.rs`):**
+  - CRC32 doğrulamalı `.hdbvec` / `.hdbcol` atomik disk formatı, yarım yazma kurtarmalı CRC32 `WriteAheadLog`, `<1 ms` tombstone silme + `compact()`, `RwLock` + `std::thread::scope` GIL'siz paralel toplu arama.
+- **Gerçek Ölçümlü Bilimsel Benchmark (`benchmarks/run_benchmarks_rust_vs_python.py` → `benchmark_rust_vs_python.json`/`.csv`):**
+  - `100K×128D` saf Rust `HNSW`: **`0.201 ms` (`4,606 QPS`, Recall=`0.970`)** — Python `hnswlib` (`0.293 ms`, `0.951`) ve C++ `FAISS` (`0.207 ms`, `0.961`) değerlerinden daha hızlı ve daha yüksek doğruluklu!
+  - `100K×128D` `IVF-PQ (M=16)`: **`0.267 ms` (`3,709 QPS`)** — saf NumPy'dan **4.53x hızlı (5.19x QPS)**.
+  - `50K×768D` `INT8 Scalar`: **`12.12 ms` (`81.7 QPS`, Recall=`0.982`)** — Python'dan **4.34x hızlı**, C++ FAISS'ten (`16.00 ms`) daha hızlı!
+  - 8 çekirdekli paralel `batch_search`: `HNSW` **`16,301 QPS` (5.41x ölçeklenme)**, `IVF-PQ` **`15,916 QPS` (Python'dan 17.63x hızlı)**, `IVF` **`7,211 QPS` (6.37x hızlı)**.
+  - `10K` Türkçe Hibrit RAG (Dense + BM25 + RRF): **`0.249 ms` (`3,814 QPS`)** — Python'dan **4.76x daha düşük P50**.
+  - İzole süreç gerçek RAM (RSS): `DiskIndex` **`26.49 MB`** (`4.01x` az RSS vs Python `106.13 MB`), `Flat` **`73.93 MB`** (`2.04x` az vs `150.53 MB`).
+  - Toplu ekleme: **`1,457,641 v/s`** (`21.7x` hızlı); tekil Tombstone+WAL silme P50: **`14.3–30.6 µs`** (`6.5x–22.0x` hızlı); `DiskIndex` soğuk açılış: **`60.0 ms`** (`2.10x` hızlı).
+- **Grafikler, Dokümantasyon & CI:**
+  - `docs/assets/rust_vs_python_latency.png` ve `docs/assets/rust_vs_python_storage_ram.png` (`benchmarks/generate_rust_vs_python_charts.py`).
+  - Yalın Türkçe [`docs/RUST_VS_PYTHON.md`](docs/RUST_VS_PYTHON.md) karar rehberi, bağımsız [`rust/hisamdb-rs/README.md`](rust/hisamdb-rs/README.md), `examples/quickstart.rs` ve `hisamdb_bench`.
+  - `.github/workflows/ci.yml` içine `rust-test` (`cargo test --release` + `quickstart`) işi ve `.gitignore` içine `rust/**/target/` eklendi.
+
 ## [1.1.0] - 2026-11-22 (Resmi Optimize LangChain & LlamaIndex Entegrasyonları + CI İyileştirmesi)
 
 ### Eklenenler
