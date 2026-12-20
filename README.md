@@ -1,12 +1,12 @@
 # HisamDB ⚔️
 
-[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)](https://github.com/Ahmet003-cod/HisamDB/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.1-blue.svg)](https://github.com/Ahmet003-cod/HisamDB/blob/main/CHANGELOG.md)
 [![CI](https://github.com/Ahmet003-cod/HisamDB/actions/workflows/ci.yml/badge.svg)](https://github.com/Ahmet003-cod/HisamDB/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/hisamdb.svg)](https://pypi.org/project/hisamdb/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/Ahmet003-cod/HisamDB/blob/main/LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-brightgreen.svg)](https://www.python.org/)
 [![Rust Edition: Zero-Dep](https://img.shields.io/badge/rust-zero--dependency-orange.svg)](https://github.com/Ahmet003-cod/HisamDB/tree/main/rust/hisamdb-rs)
-[![Tests: 95 Python + 6 Rust Suites](https://img.shields.io/badge/tests-95%20Py%20%2B%20Rust%20passing-success.svg)](https://github.com/Ahmet003-cod/HisamDB/tree/main/tests)
+[![Tests: 95 Python + 7 Rust Suites](https://img.shields.io/badge/tests-95%20Py%20%2B%20Rust%20passing-success.svg)](https://github.com/Ahmet003-cod/HisamDB/tree/main/tests)
 
 **HisamDB** *(**H**ybrid **I**ndexed **S**IMD **A**NN **M**emory **DB** — "Hisâm": keskin kılıç / cutting-edge)*, yapay zekâ uygulamaları (RAG, anlamsal arama, sohbet botları, öneri sistemleri) için geliştirilmiş; **yüksek performanslı**, **ultra düşük bellek (RAM) tüketimli**, **hibrit arama (Vektör + Metin)** destekli, **çökme korumalı (WAL)** ve **çift-dilli (Dual-Edition)** açık kaynaklı bir Vektör Veritabanıdır.
 
@@ -33,6 +33,12 @@
 | **Gerçek Süreç RAM (RSS — `DiskIndex` / `Flat`)** | **`26.5 MB` / `73.9 MB`** | `106.1 MB` / `150.5 MB` | — |
 | **Tekil Tombstone+WAL Silme (`P50`)** | **`14.3 µs` / `30.6 µs`** | `314.0 µs` / `200.3 µs` | — |
 | **Toplu Ekleme (`Flat` `vektör/sn`)** | **`1,457,641 v/s`** | `67,241 v/s` | — |
+
+![HisamDB v1.2.1 Cold-Cache DiskIndex Direct I/O ve BEIR SciFact Hibrit RAG](https://raw.githubusercontent.com/Ahmet003-cod/HisamDB/main/docs/assets/cold_disk_and_beir_scifact.png)
+
+- **`v1.2.1` True Cold-Cache `DiskIndex` (`FILE_FLAG_NO_BUFFERING`, 0 warmup, Dense `R@10 = 1.000`):** `100K×128D` **`7.50 ms`** P50 (`3.06 MB/q`), `50K×768D` **`14.14 ms`** P50 (`9.69 MB/q`), `1M×128D` **`24.23 ms`** P50 / `33.24 ms` P95 (`31.47 MB/q`, `11.57 MB` indeks RAM; warm OS cache: `15.78 ms` Rust / `5.57 ms` Py MMap).
+- **`v1.2.1` Resmi `BEIR SciFact` (`5,183` makale, `300` sorgu, `all-MiniLM-L6-v2`):** Hibrit **`RRF (k=60)`** `Recall@10`'u **`0.7833 → 0.8312` (+4.79 pp)**, **`Min-Max`** ise `nDCG@10`'u **`0.6451 → 0.7134` (+6.83 pp)** yükseltir (Rust `1.10–1.18 ms`, Python `2.20–2.30 ms`).
+- **Tam rapor ve ham veriler:** [`BENCHMARK_REPORT.md` Bölüm 12](https://github.com/Ahmet003-cod/HisamDB/blob/main/BENCHMARK_REPORT.md) · [`benchmark_cold_disk_and_beir.json`](https://github.com/Ahmet003-cod/HisamDB/blob/main/benchmarks/results/benchmark_cold_disk_and_beir.json).
 
 Gömülü Python kütüphanesi olarak tek satırda başlayabilir, `asyncio` ile binlerce eşzamanlı sorgu çalıştırabilir, yerleşik **FastAPI + Docker REST sunucusu** ile üretim ortamına çıkabilir veya sıfır bağımlılıklı **Native Rust crate'i (`rust/hisamdb-rs/`)** ile doğrudan yüksek performanslı servisler geliştirebilirsiniz.
 

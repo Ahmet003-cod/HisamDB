@@ -1,8 +1,13 @@
+use std::alloc::{alloc, dealloc, Layout};
 use std::cmp::Ordering;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::Path;
+use std::ptr;
 use std::time::{SystemTime, UNIX_EPOCH};
+
+/// Sector alignment used for Direct I/O (`FILE_FLAG_NO_BUFFERING` / `O_DIRECT`).
+pub const DIRECT_IO_ALIGN: usize = 4096;
 
 use crate::error::{HisamError, Result};
 
@@ -266,6 +271,11 @@ pub fn validate_vector(v: &[f32], expected_dim: usize) -> Result<()> {
 
 /// Atomically write `data` to `path` via temp file + `sync_all` + rename.
 pub fn atomic_write(path: &Path, data: &[u8]) -> Result<()> {
+    atomic_write_slices(path, &[data], 0)
+}
+
+/// Atomically write `slices` followed by `zero_pad` zero bytes to `path` without allocating a combined copy.
+pub fn atomic_write_slices(path: &Path, slices: &[&[u8]], zero_pad: usize) -> Result<()> {
     if let Some(parent) = path.parent() {
         if !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent)?;
@@ -288,7 +298,20 @@ pub fn atomic_write(path: &Path, data: &[u8]) -> Result<()> {
 
     let res = (|| -> Result<()> {
         let mut f = File::create(&tmp_path)?;
-        f.write_all(data)?;
+        for s in slices {
+            if !s.is_empty() {
+                f.write_all(s)?;
+            }
+        }
+        if zero_pad > 0 {
+            let zeros = [0u8; 4096];
+            let mut rem = zero_pad;
+            while rem > 0 {
+                let take = rem.min(zeros.len());
+                f.write_all(&zeros[..take])?;
+                rem -= take;
+            }
+        }
         f.sync_all()?;
         drop(f);
         // On Windows `fs::rename` replaces existing target atomically since Rust 1.x stdlib (MoveFileExW).
@@ -300,6 +323,138 @@ pub fn atomic_write(path: &Path, data: &[u8]) -> Result<()> {
         let _ = fs::remove_file(&tmp_path);
     }
     res
+}
+
+/// 4096-byte aligned scratch buffer for unbuffered Direct I/O (`FILE_FLAG_NO_BUFFERING` / `O_DIRECT`).
+pub struct AlignedBuf {
+    ptr: *mut u8,
+    cap: usize,
+    layout: Option<Layout>,
+}
+
+// SAFETY: `AlignedBuf` uniquely owns its heap allocation, just like `Vec<u8>`.
+unsafe impl Send for AlignedBuf {}
+unsafe impl Sync for AlignedBuf {}
+
+impl Default for AlignedBuf {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl AlignedBuf {
+    pub const fn new() -> Self {
+        Self {
+            ptr: ptr::null_mut(),
+            cap: 0,
+            layout: None,
+        }
+    }
+
+    pub fn ensure_len(&mut self, min_len: usize) {
+        if min_len == 0 {
+            return;
+        }
+        let aligned = (min_len + DIRECT_IO_ALIGN - 1) & !(DIRECT_IO_ALIGN - 1);
+        if aligned <= self.cap {
+            return;
+        }
+        if let Some(old_layout) = self.layout.take() {
+            unsafe {
+                dealloc(self.ptr, old_layout);
+            }
+            self.ptr = ptr::null_mut();
+            self.cap = 0;
+        }
+        let layout = Layout::from_size_align(aligned, DIRECT_IO_ALIGN)
+            .expect("invalid AlignedBuf layout");
+        let ptr = unsafe { alloc(layout) };
+        if ptr.is_null() {
+            std::alloc::handle_alloc_error(layout);
+        }
+        self.ptr = ptr;
+        self.cap = aligned;
+        self.layout = Some(layout);
+    }
+
+    #[inline]
+    pub fn as_slice(&self) -> &[u8] {
+        if self.cap == 0 {
+            &[]
+        } else {
+            unsafe { std::slice::from_raw_parts(self.ptr, self.cap) }
+        }
+    }
+
+    #[inline]
+    pub fn as_mut_slice(&mut self) -> &mut [u8] {
+        if self.cap == 0 {
+            &mut []
+        } else {
+            unsafe { std::slice::from_raw_parts_mut(self.ptr, self.cap) }
+        }
+    }
+}
+
+impl Drop for AlignedBuf {
+    fn drop(&mut self) {
+        if let Some(layout) = self.layout.take() {
+            unsafe {
+                dealloc(self.ptr, layout);
+            }
+        }
+    }
+}
+
+/// Open a read-only file handle that bypasses the OS page cache when supported
+/// (`FILE_FLAG_NO_BUFFERING` on Windows, `O_DIRECT` on Linux).
+pub fn open_file_direct_io(path: &Path) -> std::io::Result<File> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_FLAG_NO_BUFFERING: u32 = 0x2000_0000;
+        std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(FILE_FLAG_NO_BUFFERING)
+            .open(path)
+    }
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        const O_DIRECT: i32 = 0x4000;
+        std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(O_DIRECT)
+            .open(path)
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        File::open(path)
+    }
+}
+
+/// Aligned positional Direct I/O read; returns the actual aligned bytes fetched from storage.
+pub fn read_exact_at_direct(
+    file: &File,
+    offset: u64,
+    out: &mut [u8],
+    scratch: &mut AlignedBuf,
+) -> std::io::Result<u64> {
+    if out.is_empty() {
+        return Ok(0);
+    }
+    let align = DIRECT_IO_ALIGN as u64;
+    let aligned_start = offset & !(align - 1);
+    let end = offset
+        .checked_add(out.len() as u64)
+        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidInput, "offset overflow"))?;
+    let aligned_end = (end + align - 1) & !(align - 1);
+    let read_len = (aligned_end - aligned_start) as usize;
+    scratch.ensure_len(read_len);
+    read_exact_at(file, aligned_start, &mut scratch.as_mut_slice()[..read_len])?;
+    let lead = (offset - aligned_start) as usize;
+    out.copy_from_slice(&scratch.as_slice()[lead..lead + out.len()]);
+    Ok(read_len as u64)
 }
 
 /// Lock-free positional read (safe across concurrent threads sharing `&File`).

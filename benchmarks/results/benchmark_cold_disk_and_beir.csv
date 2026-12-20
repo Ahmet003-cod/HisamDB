@@ -1,0 +1,20 @@
+suite,edition,workload_or_mode,p50_ms,p95_ms,mean_ms,qps,recall_at_10,ndcg_at_10,mrr_at_10,hit_at_10,index_ram_mb,file_size_mb,avg_mb_read_per_query
+disk_warm,rust,100K × 128D,2.7664,4.2573,2.7575,362.6,1.0,,,,1.21,48.83,3.034
+disk_cold_direct_io,rust,100K × 128D,7.4992,9.0462,8.0923,123.6,1.0,,,,1.21,48.83,3.065
+disk_warm_mmap,python,100K × 128D,2.7758,6.1328,3.0956,320.7,1.0,,,,1.59,48.83,
+disk_warm,rust,50K × 768D,7.8957,11.9618,7.9137,126.3,1.0,,,,0.95,146.49,9.659
+disk_cold_direct_io,rust,50K × 768D,14.1413,21.3315,15.2072,65.8,1.0,,,,0.95,146.49,9.69
+disk_warm_mmap,python,50K × 768D,3.1289,7.3465,3.761,264.7,1.0,,,,1.14,146.48,
+disk_warm,rust,1M × 128D,15.7768,34.2698,18.1243,55.2,1.0,,,,11.57,488.29,31.411
+disk_cold_direct_io,rust,1M × 128D,24.23,33.2365,25.3177,39.5,1.0,,,,11.57,488.29,31.474
+disk_warm_mmap,python,1M × 128D,5.5667,14.8624,7.0026,142.6,1.0,,,,15.39,488.28,
+beir_scifact,rust,Dense-Only (all-MiniLM-L6-v2),0.8799,1.2644,0.9201,1086.8,0.7833,0.6451,0.6047,0.7933,,,
+beir_scifact,rust,BM25-Only (Okapi BM25),0.1923,0.2968,0.1977,5059.1,0.7816,0.665,0.6342,0.8,,,
+beir_scifact,rust,"Hybrid (Dense + BM25, RRF k=60)",1.1797,1.8097,1.243,804.5,0.8312,0.6876,0.6461,0.8467,,,
+beir_scifact,rust,"Hybrid (Dense + BM25, Min-Max)",1.1006,1.637,1.1773,849.4,0.831,0.7134,0.6807,0.8467,,,
+beir_scifact,rust,"Hybrid (Dense + BM25, Z-Score)",1.1957,2.1806,1.3366,748.2,0.8299,0.705,0.6706,0.8467,,,
+beir_scifact,python,Dense-Only (all-MiniLM-L6-v2),1.212,2.0009,1.3113,762.6,0.7833,0.6451,0.6047,0.7933,,,
+beir_scifact,python,BM25-Only (Okapi BM25),0.6084,1.0795,0.6442,1552.3,0.7816,0.665,0.6342,0.8,,,
+beir_scifact,python,"Hybrid (Dense + BM25, RRF k=60)",2.2969,3.4333,2.3881,418.7,0.8279,0.6852,0.6438,0.8433,,,
+beir_scifact,python,"Hybrid (Dense + BM25, Min-Max)",2.1998,2.7894,2.2397,446.5,0.831,0.7143,0.6818,0.8467,,,
+beir_scifact,python,"Hybrid (Dense + BM25, Z-Score)",2.7101,4.2984,2.9236,342.0,0.8299,0.705,0.6706,0.8467,,,

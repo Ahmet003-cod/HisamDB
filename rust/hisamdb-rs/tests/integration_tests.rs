@@ -575,3 +575,44 @@ fn test_parallel_batch_search_parity() {
         assert_eq!(ids1, ids8);
     }
 }
+
+#[test]
+fn test_disk_index_direct_io_cold_cache_parity() {
+    let dir = temp_dir("disk_direct_io");
+    // Use an odd dimension/count so cluster byte offsets and EOF are intentionally unaligned.
+    let n = 1337;
+    let dim = 65;
+    let (vecs, queries) = rand_clustered(n, dim, 14, 314);
+    let d_vec = dir.join("parity.hdbdisk");
+    let d_meta = dir.join("parity.hdbdisk.meta");
+
+    let mut disk = DiskIndex::new(23, 5, Metric::Cosine, StorageDType::Float32, 42);
+    disk.build(&vecs, n, dim, Some(&d_vec), Some(&d_meta), 3, 8)
+        .unwrap();
+
+    // Verify file size is padded to a multiple of 4096 bytes for Direct I/O safety.
+    let file_len = fs::metadata(&d_vec).unwrap().len();
+    assert_eq!(file_len % 4096, 0, "expected 4096-aligned .hdbdisk file size, got {file_len}");
+
+    let (buffered, ep_buf) = DiskIndex::load(&d_vec, &d_meta).unwrap();
+    let (direct, ep_dir) = DiskIndex::load_direct(&d_vec, &d_meta).unwrap();
+    assert_eq!(ep_buf, 3);
+    assert_eq!(ep_dir, 3);
+    assert!(!buffered.is_direct_io());
+    assert!(direct.is_direct_io());
+
+    for qi in 0..20 {
+        let q = &queries[qi * dim..(qi + 1) * dim];
+        let r_buf = buffered.search(q, 10, Some(5), None, None).unwrap();
+        let r_dir = direct.search(q, 10, Some(5), None, None).unwrap();
+        assert_eq!(r_buf.len(), r_dir.len());
+        for (a, b) in r_buf.iter().zip(r_dir.iter()) {
+            assert_eq!(a.0, b.0, "query {qi} slot mismatch");
+            assert!((a.1 - b.1).abs() < 1e-6, "query {qi} dist mismatch: {} vs {}", a.1, b.1);
+        }
+    }
+    assert!(direct.bytes_read_total() > 0);
+    assert!(direct.bytes_read_total() >= buffered.bytes_read_total());
+
+    let _ = fs::remove_dir_all(dir);
+}

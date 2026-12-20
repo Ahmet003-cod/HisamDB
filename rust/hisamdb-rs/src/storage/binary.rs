@@ -8,7 +8,7 @@ use crate::types::{
     CollectionConfig, IndexParams, IndexType, Metadata, Metric, QuantizationType, SparseVector,
     StorageDType, Value, WalSyncMode,
 };
-use crate::util::{atomic_write, crc32};
+use crate::util::{atomic_write, atomic_write_slices, crc32};
 
 pub const VEC_MAGIC: &[u8; 8] = b"HDBVEC01";
 pub const VEC_HEADER_SIZE: usize = 64;
@@ -71,6 +71,22 @@ pub fn write_vectors_atomic(
     raw_bytes: &[u8],
     compute_data_crc: bool,
 ) -> Result<()> {
+    write_vectors_atomic_aligned(path, dtype, dim, count, raw_bytes, compute_data_crc, 0)
+}
+
+/// Atomically write raw contiguous vector bytes with 64-byte CRC32 header, optionally
+/// zero-padding the trailing end of the file to a multiple of `pad_multiple` bytes
+/// (required for `FILE_FLAG_NO_BUFFERING` / `O_DIRECT` reads near EOF).
+/// `data_crc` is always computed over the exact unpadded `raw_bytes`.
+pub fn write_vectors_atomic_aligned(
+    path: &Path,
+    dtype: StorageDType,
+    dim: usize,
+    count: usize,
+    raw_bytes: &[u8],
+    compute_data_crc: bool,
+    pad_multiple: usize,
+) -> Result<()> {
     let item_bytes = match dtype {
         StorageDType::Float32 => 4usize,
         StorageDType::Float16 => 2usize,
@@ -88,10 +104,18 @@ pub fn write_vectors_atomic(
         0
     };
     let hdr = pack_vec_header(dtype, dim, count, data_crc);
-    let mut out = Vec::with_capacity(VEC_HEADER_SIZE + raw_bytes.len());
-    out.extend_from_slice(&hdr);
-    out.extend_from_slice(raw_bytes);
-    atomic_write(path, &out)
+    let total_unpadded = VEC_HEADER_SIZE + raw_bytes.len();
+    let zero_pad = if pad_multiple > 1 {
+        let rem = total_unpadded % pad_multiple;
+        if rem == 0 {
+            0
+        } else {
+            pad_multiple - rem
+        }
+    } else {
+        0
+    };
+    atomic_write_slices(path, &[&hdr, raw_bytes], zero_pad)
 }
 
 pub fn load_vectors_header(path: &Path) -> Result<(StorageDType, usize, usize, u32)> {

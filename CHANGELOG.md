@@ -2,6 +2,25 @@
 
 Bu dosya HisamDB projesindeki tüm önemli değişiklikleri belgeler.
 
+## [1.2.1] - 2026-12-20 (Cold-Cache Direct I/O `DiskIndex` & Resmi `BEIR SciFact` Hibrit RAG Benchmarkı)
+
+### Eklenenler
+- **Rust `DiskIndex` Unbuffered Direct I/O (`FILE_FLAG_NO_BUFFERING` / `O_DIRECT`):**
+  - `rust/hisamdb-rs/src/util.rs`: Sıfır bağımlılıklı 4096-byte hizalı `AlignedBuf`, `open_file_direct_io`, `read_exact_at_direct` ve kopyasız `atomic_write_slices` eklendi.
+  - `rust/hisamdb-rs/src/storage/binary.rs`: `write_vectors_atomic_aligned` ile `.hdbdisk` dosyaları EOF dahil 4096-byte sınırına sıfır-dolgulu hizalandı (geriye dönük `data_crc` uyumluluğu korundu).
+  - `rust/hisamdb-rs/src/index/disk.rs`: `DiskIndex::load_direct()`, thread-local `DISK_ALIGNED_BUF` ve lock-free `bytes_read_total` (`AtomicU64`) eklendi; `test_disk_index_direct_io_cold_cache_parity` testiyle tam sonuç paritesi doğrulandı (**7/7 Rust testi**).
+- **Gerçek Soğuk Önbellek `DiskIndex` Benchmarkı (`benchmarks/run_benchmarks_cold_disk_and_beir.py` → `benchmark_cold_disk_and_beir.json`/`.csv`):**
+  - `100K×128D` (`3.065 MB/q`): Rust Warm `2.766 ms` → Cold Direct I/O **`7.499 ms` (P95 `9.046 ms`)**, Python Warm MMap `2.776 ms`.
+  - `50K×768D` (`9.690 MB/q`): Rust Warm `7.896 ms` → Cold Direct I/O **`14.141 ms` (P95 `21.332 ms`)**, Python Warm MMap `3.129 ms`.
+  - `1M×128D` (`31.474 MB/q`): Rust Warm `15.777 ms` → Cold Direct I/O **`24.230 ms` (P95 `33.237 ms`)**, Python Warm MMap `5.567 ms` (Dense `Recall@10 = 1.000`).
+- **Resmi `BEIR SciFact` Hibrit RAG Benchmarkı (`5,183` makale, `300` test sorgusu, `all-MiniLM-L6-v2` 384D):**
+  - `Dense-Only`: `nDCG@10 = 0.6451`, `Recall@10 = 0.7833`, `MRR@10 = 0.6047`, `Hit@10 = 0.7933` (Rust `0.880 ms`, Py `1.212 ms`).
+  - `BM25-Only`: `nDCG@10 = 0.6650`, `Recall@10 = 0.7816`, `MRR@10 = 0.6342`, `Hit@10 = 0.8000` (Rust `0.192 ms`, Py `0.608 ms`).
+  - `Hybrid RRF (k=60)`: Rust `nDCG@10 = 0.6876`, **`Recall@10 = 0.8312` (+4.79 pp)**, `Hit@10 = 0.8467` (`1.180 ms`); Py `0.6852 / 0.8279` (`2.297 ms`).
+  - `Hybrid Min-Max`: Rust **`nDCG@10 = 0.7134` (+6.83 pp)**, `Recall@10 = 0.8310`, `MRR@10 = 0.6807` (`1.101 ms`); Py **`0.7143 / 0.8310`** (`2.200 ms`).
+  - `Hybrid Z-Score`: Rust/Py `nDCG@10 = 0.7050`, `Recall@10 = 0.8299`, `MRR@10 = 0.6706` (`1.196 ms` / `2.710 ms`).
+- **Grafik & Dokümantasyon:** `docs/assets/cold_disk_and_beir_scifact.png` (`benchmarks/generate_cold_disk_beir_chart.py`), `BENCHMARK_REPORT.md` Bölüm 12, `docs/RUST_VS_PYTHON.md` ve `README.md` güncellendi. Rust crate sürümü `1.2.1` yapıldı (Python `hisamdb` `v1.1.0` ve 95/95 test dokunulmadan korundu).
+
 ## [1.2.0] - 2026-12-19 (Dual-Edition: Native Zero-Dependency Rust Crate + Bilimsel Rust vs Python/NumPy vs FAISS Benchmarkı)
 
 ### Eklenenler

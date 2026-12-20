@@ -1,19 +1,24 @@
 use std::cell::RefCell;
 use std::fs::{self, File};
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 use crate::error::{HisamError, Result};
 use crate::index::ivf::{assign_coarse_parallel, train_kmeans_coarse};
 use crate::simd::{dot_f32, dot_f32_4rows, f16_dot_f32, norm_sq_f32, normalize_into, normalize_vec};
-use crate::storage::binary::{load_vectors_header, write_vectors_atomic, VEC_HEADER_SIZE};
+use crate::storage::binary::{load_vectors_header, write_vectors_atomic_aligned, VEC_HEADER_SIZE};
 use crate::types::{Metric, StorageDType};
-use crate::util::{atomic_write, crc32, f32_to_f16, read_exact_at, top_k_min_pairs, Rng};
+use crate::util::{
+    atomic_write, crc32, f32_to_f16, open_file_direct_io, read_exact_at, read_exact_at_direct,
+    top_k_min_pairs, AlignedBuf, Rng, DIRECT_IO_ALIGN,
+};
 
 const DISK_META_MAGIC: &[u8; 8] = b"HDBDSK01";
 
 thread_local! {
     static DISK_READ_BUF: RefCell<Vec<u8>> = RefCell::new(Vec::new());
+    static DISK_ALIGNED_BUF: RefCell<AlignedBuf> = const { RefCell::new(AlignedBuf::new()) };
 }
 
 /// Fixed-RAM-budget streaming exact scanner over a `.hdbvec` file on disk.
@@ -175,6 +180,8 @@ pub struct DiskIndex {
     packed_sq_norms: Vec<f32>,
     packed_inv_norms: Vec<f32>,
     disk_file: Option<Arc<File>>,
+    direct_io: bool,
+    bytes_read_total: AtomicU64,
     in_memory_f32: Option<Vec<f32>>,
     in_memory_f16: Option<Vec<u16>>,
 }
@@ -204,6 +211,8 @@ impl DiskIndex {
             packed_sq_norms: Vec::new(),
             packed_inv_norms: Vec::new(),
             disk_file: None,
+            direct_io: false,
+            bytes_read_total: AtomicU64::new(0),
             in_memory_f32: None,
             in_memory_f16: None,
         }
@@ -215,6 +224,18 @@ impl DiskIndex {
 
     pub fn is_disk_backed(&self) -> bool {
         self.disk_file.is_some()
+    }
+
+    pub fn is_direct_io(&self) -> bool {
+        self.direct_io
+    }
+
+    pub fn bytes_read_total(&self) -> u64 {
+        self.bytes_read_total.load(Ordering::Relaxed)
+    }
+
+    pub fn reset_bytes_read(&self) {
+        self.bytes_read_total.store(0, Ordering::Relaxed);
     }
 
     pub fn total_items(&self) -> usize {
@@ -331,7 +352,15 @@ impl DiskIndex {
                             reordered_f32.len() * 4,
                         )
                     };
-                    write_vectors_atomic(vec_path, StorageDType::Float32, dim, n, bytes, true)?;
+                    write_vectors_atomic_aligned(
+                        vec_path,
+                        StorageDType::Float32,
+                        dim,
+                        n,
+                        bytes,
+                        true,
+                        DIRECT_IO_ALIGN,
+                    )?;
                 }
                 StorageDType::Float16 => {
                     let f16_data: Vec<u16> = reordered_f32.iter().map(|&v| f32_to_f16(v)).collect();
@@ -341,11 +370,21 @@ impl DiskIndex {
                             f16_data.len() * 2,
                         )
                     };
-                    write_vectors_atomic(vec_path, StorageDType::Float16, dim, n, bytes, true)?;
+                    write_vectors_atomic_aligned(
+                        vec_path,
+                        StorageDType::Float16,
+                        dim,
+                        n,
+                        bytes,
+                        true,
+                        DIRECT_IO_ALIGN,
+                    )?;
                 }
             }
             drop(reordered_f32);
             self.disk_file = Some(Arc::new(File::open(vec_path)?));
+            self.direct_io = false;
+            self.bytes_read_total.store(0, Ordering::Relaxed);
             if let Some(mp) = meta_path {
                 self.save_meta(mp, epoch)?;
             }
@@ -407,6 +446,16 @@ impl DiskIndex {
     }
 
     pub fn load(disk_vec_path: &Path, meta_path: &Path) -> Result<(Self, u64)> {
+        Self::load_inner(disk_vec_path, meta_path, false)
+    }
+
+    /// Open a `DiskIndex` using unbuffered Direct I/O (`FILE_FLAG_NO_BUFFERING` on Windows,
+    /// `O_DIRECT` on Linux) so every cluster read bypasses the OS page cache.
+    pub fn load_direct(disk_vec_path: &Path, meta_path: &Path) -> Result<(Self, u64)> {
+        Self::load_inner(disk_vec_path, meta_path, true)
+    }
+
+    fn load_inner(disk_vec_path: &Path, meta_path: &Path, direct_io: bool) -> Result<(Self, u64)> {
         let raw = fs::read(meta_path)?;
         if raw.len() < 48 || &raw[0..8] != DISK_META_MAGIC {
             return Err(HisamError::DataCorruption(
@@ -491,6 +540,12 @@ impl DiskIndex {
             .map(|c| norm_sq_f32(&centroids[c * dim..(c + 1) * dim]))
             .collect();
 
+        let disk_file = if direct_io {
+            open_file_direct_io(disk_vec_path)?
+        } else {
+            File::open(disk_vec_path)?
+        };
+
         Ok((
             Self {
                 n_clusters,
@@ -508,7 +563,9 @@ impl DiskIndex {
                 packed_ids,
                 packed_sq_norms,
                 packed_inv_norms,
-                disk_file: Some(Arc::new(File::open(disk_vec_path)?)),
+                disk_file: Some(Arc::new(disk_file)),
+                direct_io,
+                bytes_read_total: AtomicU64::new(0),
                 in_memory_f32: None,
                 in_memory_f16: None,
             },
@@ -676,7 +733,17 @@ impl DiskIndex {
                         buf.resize(nbytes, 0);
                     }
                     let offset = VEC_HEADER_SIZE as u64 + (s * row_bytes) as u64;
-                    read_exact_at(file, offset, &mut buf[..nbytes])?;
+                    let bytes_fetched = if self.direct_io {
+                        DISK_ALIGNED_BUF.with(|acell| {
+                            let mut aligned = acell.borrow_mut();
+                            read_exact_at_direct(file, offset, &mut buf[..nbytes], &mut aligned)
+                        })?
+                    } else {
+                        read_exact_at(file, offset, &mut buf[..nbytes])?;
+                        nbytes as u64
+                    };
+                    self.bytes_read_total
+                        .fetch_add(bytes_fetched, Ordering::Relaxed);
                     match self.storage_dtype {
                         StorageDType::Float32 => {
                             let aligned_f32 = buf.as_ptr() as usize % std::mem::align_of::<f32>() == 0;

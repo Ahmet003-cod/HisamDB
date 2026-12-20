@@ -10,8 +10,8 @@ use hisamdb::simd::norm_sq_f32;
 use hisamdb::util::top_k_min;
 use hisamdb::{
     current_rss_bytes, peak_rss_bytes, Collection, CollectionConfig, DiskIndex, FlatIndex,
-    HNSWIndex, HisamDB, IVFIndex, IVFPQIndex, IndexParams, IndexType, Metric, SimdCapabilities,
-    StorageDType, WalSyncMode,
+    FusionMethod, HNSWIndex, HisamDB, IVFIndex, IVFPQIndex, IndexParams, IndexType, Metric,
+    SimdCapabilities, StorageDType, WalSyncMode,
 };
 
 struct VecDataset {
@@ -735,10 +735,315 @@ fn run_lifecycle_reload(data_path: &Path, db_dir: &Path, index_str: &str) {
     );
 }
 
+fn run_cold_disk(data_path: &Path, clusters: usize, nprobe: usize, work_dir: &Path) {
+    let ds = load_vec_dataset(data_path);
+    fs::create_dir_all(work_dir).unwrap();
+    let n = ds.n_vecs;
+    let d = ds.dim;
+    let n_q = ds.n_queries;
+    let gt_k = ds.gt_k;
+    let queries = ds.queries;
+    let gt = ds.gt;
+    let k = 10usize;
+
+    let d_vec = work_dir.join(format!("cold_{n}_{d}.hdbdisk"));
+    let d_meta = work_dir.join(format!("cold_{n}_{d}.hdbdisk.meta"));
+    let _ = fs::remove_file(&d_vec);
+    let _ = fs::remove_file(&d_meta);
+
+    let t_build = Instant::now();
+    let mut builder = DiskIndex::new(clusters, nprobe, Metric::Cosine, StorageDType::Float32, 42);
+    builder
+        .build(&ds.vecs, n, d, Some(&d_vec), Some(&d_meta), 1, 12)
+        .unwrap();
+    let build_s = t_build.elapsed().as_secs_f64();
+    let file_size_mb = fs::metadata(&d_vec).unwrap().len() as f64 / (1024.0 * 1024.0);
+    drop(builder);
+    drop(ds.vecs);
+
+    // 1. Warm OS Page Cache (buffered positional I/O + 5 warmup queries)
+    let (warm, _) = DiskIndex::load(&d_vec, &d_meta).unwrap();
+    let index_ram_mb = warm.ram_bytes() as f64 / (1024.0 * 1024.0);
+    for qi in 0..5.min(n_q) {
+        let _ = warm
+            .search(&queries[qi * d..(qi + 1) * d], k, Some(nprobe), None, None)
+            .unwrap();
+    }
+    warm.reset_bytes_read();
+    let mut warm_lats = Vec::with_capacity(n_q);
+    let mut warm_res = Vec::with_capacity(n_q);
+    let t_warm_all = Instant::now();
+    for qi in 0..n_q {
+        let q = &queries[qi * d..(qi + 1) * d];
+        let t0 = Instant::now();
+        let hits = warm.search(q, k, Some(nprobe), None, None).unwrap();
+        warm_lats.push(t0.elapsed().as_secs_f64() * 1000.0);
+        warm_res.push(hits.into_iter().map(|(s, _)| s).collect());
+    }
+    let warm_elapsed = t_warm_all.elapsed().as_secs_f64();
+    let warm_avg_mb = warm.bytes_read_total() as f64 / (n_q.max(1) as f64 * 1024.0 * 1024.0);
+    let warm_mean = warm_lats.iter().sum::<f64>() / n_q.max(1) as f64;
+    warm_lats.sort_by(|a, b| a.total_cmp(b));
+    let warm_p50 = percentile(&warm_lats, 50.0);
+    let warm_p95 = percentile(&warm_lats, 95.0);
+    let warm_qps = n_q as f64 / warm_elapsed.max(1e-9);
+    let warm_recall = compute_recall(&warm_res, &gt, gt_k, k);
+    drop(warm);
+
+    // 2. True Cold-Cache Direct I/O (FILE_FLAG_NO_BUFFERING / O_DIRECT, ZERO warmups)
+    let (cold, _) = DiskIndex::load_direct(&d_vec, &d_meta).unwrap();
+    let direct_io = cold.is_direct_io();
+    cold.reset_bytes_read();
+    let mut cold_lats = Vec::with_capacity(n_q);
+    let mut cold_res = Vec::with_capacity(n_q);
+    let t_cold_all = Instant::now();
+    for qi in 0..n_q {
+        let q = &queries[qi * d..(qi + 1) * d];
+        let t0 = Instant::now();
+        let hits = cold.search(q, k, Some(nprobe), None, None).unwrap();
+        cold_lats.push(t0.elapsed().as_secs_f64() * 1000.0);
+        cold_res.push(hits.into_iter().map(|(s, _)| s).collect());
+    }
+    let cold_elapsed = t_cold_all.elapsed().as_secs_f64();
+    let avg_mb_read = cold.bytes_read_total() as f64 / (n_q.max(1) as f64 * 1024.0 * 1024.0);
+    let cold_mean = cold_lats.iter().sum::<f64>() / n_q.max(1) as f64;
+    cold_lats.sort_by(|a, b| a.total_cmp(b));
+    let cold_p50 = percentile(&cold_lats, 50.0);
+    let cold_p95 = percentile(&cold_lats, 95.0);
+    let cold_qps = n_q as f64 / cold_elapsed.max(1e-9);
+    let cold_recall = compute_recall(&cold_res, &gt, gt_k, k);
+    drop(cold);
+
+    let _ = fs::remove_file(&d_vec);
+    let _ = fs::remove_file(&d_meta);
+
+    println!(
+        "{{\"n_vectors\":{},\"dim\":{},\"n_queries\":{},\"clusters\":{},\"nprobe\":{},\"direct_io\":{},\"build_s\":{:.3},\"index_ram_mb\":{:.2},\"file_size_mb\":{:.2},\"warm_p50_ms\":{:.4},\"warm_p95_ms\":{:.4},\"warm_mean_ms\":{:.4},\"warm_qps\":{:.1},\"warm_recall_at_10\":{:.4},\"warm_avg_mb_read\":{:.3},\"cold_p50_ms\":{:.4},\"cold_p95_ms\":{:.4},\"cold_mean_ms\":{:.4},\"cold_qps\":{:.1},\"cold_recall_at_10\":{:.4},\"avg_mb_read_per_query\":{:.3}}}",
+        n,
+        d,
+        n_q,
+        clusters,
+        nprobe,
+        direct_io,
+        build_s,
+        index_ram_mb,
+        file_size_mb,
+        warm_p50,
+        warm_p95,
+        warm_mean,
+        warm_qps,
+        warm_recall,
+        warm_avg_mb,
+        cold_p50,
+        cold_p95,
+        cold_mean,
+        cold_qps,
+        cold_recall,
+        avg_mb_read
+    );
+}
+
+struct BeirDataset {
+    n_docs: usize,
+    n_queries: usize,
+    dim: usize,
+    doc_vecs: Vec<f32>,
+    q_vecs: Vec<f32>,
+    docs: Vec<String>,
+    q_texts: Vec<String>,
+}
+
+fn load_beir_dataset(path: &Path) -> BeirDataset {
+    let mut f = File::open(path).expect("failed to open BEIR dataset");
+    let mut buf = Vec::new();
+    f.read_to_end(&mut buf).expect("failed to read BEIR dataset");
+    assert!(&buf[0..8] == b"HDBBEIR1", "invalid BEIR dataset magic");
+    let mut pos = 8;
+    let n_docs = read_u32_le(&buf, &mut pos) as usize;
+    let n_queries = read_u32_le(&buf, &mut pos) as usize;
+    let dim = read_u32_le(&buf, &mut pos) as usize;
+
+    let dv_bytes = n_docs * dim * 4;
+    let doc_vecs: Vec<f32> = buf[pos..pos + dv_bytes]
+        .chunks_exact(4)
+        .map(|b| f32::from_le_bytes(b.try_into().unwrap()))
+        .collect();
+    pos += dv_bytes;
+
+    let qv_bytes = n_queries * dim * 4;
+    let q_vecs: Vec<f32> = buf[pos..pos + qv_bytes]
+        .chunks_exact(4)
+        .map(|b| f32::from_le_bytes(b.try_into().unwrap()))
+        .collect();
+    pos += qv_bytes;
+
+    let mut docs = Vec::with_capacity(n_docs);
+    for _ in 0..n_docs {
+        let len = read_u32_le(&buf, &mut pos) as usize;
+        docs.push(std::str::from_utf8(&buf[pos..pos + len]).unwrap().to_owned());
+        pos += len;
+    }
+
+    let mut q_texts = Vec::with_capacity(n_queries);
+    for _ in 0..n_queries {
+        let len = read_u32_le(&buf, &mut pos) as usize;
+        q_texts.push(std::str::from_utf8(&buf[pos..pos + len]).unwrap().to_owned());
+        pos += len;
+    }
+
+    BeirDataset {
+        n_docs,
+        n_queries,
+        dim,
+        doc_vecs,
+        q_vecs,
+        docs,
+        q_texts,
+    }
+}
+
+fn run_beir(data_path: &Path) {
+    let ds = load_beir_dataset(data_path);
+    let n = ds.n_docs;
+    let d = ds.dim;
+    let ids: Vec<String> = (0..n).map(|i| format!("doc_{i}")).collect();
+    let docs_opt: Vec<Option<String>> = ds.docs.iter().map(|s| Some(s.clone())).collect();
+
+    let mut params = IndexParams::default();
+    params.bm25_k1 = 1.5;
+    params.bm25_b = 0.75;
+    let cfg = CollectionConfig::new(d, Metric::Cosine)
+        .with_index(IndexType::Flat)
+        .with_params(params);
+    let col = Collection::in_memory("beir_scifact", cfg).unwrap();
+
+    let t_build = Instant::now();
+    col.add_batch(ids, &ds.doc_vecs, Some(docs_opt), None, None)
+        .unwrap();
+    col.compile_bm25();
+    let build_s = t_build.elapsed().as_secs_f64();
+
+    // Warmup
+    let _ = col.search(&ds.q_vecs[..d], 10).unwrap();
+    let _ = col.bm25_search(&ds.q_texts[0], 10, None).unwrap();
+    let _ = col
+        .hybrid_search(
+            Some(&ds.q_vecs[..d]),
+            Some(&ds.q_texts[0]),
+            None,
+            10,
+            0.5,
+            0.5,
+            FusionMethod::Rrf { k: 60 },
+            None,
+        )
+        .unwrap();
+
+    let mut rows = Vec::new();
+    let mut bench_mode = |mode_name: &str, f: &dyn Fn(usize) -> Vec<u32>| {
+        let mut lats = Vec::with_capacity(ds.n_queries);
+        let mut top10_all = Vec::with_capacity(ds.n_queries);
+        for qi in 0..ds.n_queries {
+            let t0 = Instant::now();
+            let hits = f(qi);
+            lats.push(t0.elapsed().as_secs_f64() * 1000.0);
+            top10_all.push(hits);
+        }
+        let mean_ms = lats.iter().sum::<f64>() / ds.n_queries.max(1) as f64;
+        lats.sort_by(|a, b| a.total_cmp(b));
+        let p50 = percentile(&lats, 50.0);
+        let p95 = percentile(&lats, 95.0);
+        let qps = 1000.0 / mean_ms.max(1e-9);
+        let top10_json: Vec<String> = top10_all
+            .iter()
+            .map(|lst| {
+                let s: Vec<String> = lst.iter().map(|v| v.to_string()).collect();
+                format!("[{}]", s.join(","))
+            })
+            .collect();
+        rows.push(format!(
+            "{{\"mode\":\"{}\",\"p50_ms\":{:.4},\"p95_ms\":{:.4},\"mean_ms\":{:.4},\"qps\":{:.1},\"top10\":[{}]}}",
+            json_escape(mode_name),
+            p50,
+            p95,
+            mean_ms,
+            qps,
+            top10_json.join(",")
+        ));
+    };
+
+    let parse_ids = |res: Vec<hisamdb::SearchResult>| -> Vec<u32> {
+        res.into_iter()
+            .filter_map(|r| r.id.strip_prefix("doc_").and_then(|s| s.parse::<u32>().ok()))
+            .collect()
+    };
+
+    bench_mode("Dense-Only (all-MiniLM-L6-v2)", &|qi| {
+        parse_ids(col.search(&ds.q_vecs[qi * d..(qi + 1) * d], 10).unwrap())
+    });
+    bench_mode("BM25-Only (Okapi BM25)", &|qi| {
+        parse_ids(col.bm25_search(&ds.q_texts[qi], 10, None).unwrap())
+    });
+    bench_mode("Hybrid (Dense + BM25, RRF k=60)", &|qi| {
+        parse_ids(
+            col.hybrid_search(
+                Some(&ds.q_vecs[qi * d..(qi + 1) * d]),
+                Some(&ds.q_texts[qi]),
+                None,
+                10,
+                0.5,
+                0.5,
+                FusionMethod::Rrf { k: 60 },
+                None,
+            )
+            .unwrap(),
+        )
+    });
+    bench_mode("Hybrid (Dense + BM25, Min-Max)", &|qi| {
+        parse_ids(
+            col.hybrid_search(
+                Some(&ds.q_vecs[qi * d..(qi + 1) * d]),
+                Some(&ds.q_texts[qi]),
+                None,
+                10,
+                0.5,
+                0.5,
+                FusionMethod::MinMax,
+                None,
+            )
+            .unwrap(),
+        )
+    });
+    bench_mode("Hybrid (Dense + BM25, Z-Score)", &|qi| {
+        parse_ids(
+            col.hybrid_search(
+                Some(&ds.q_vecs[qi * d..(qi + 1) * d]),
+                Some(&ds.q_texts[qi]),
+                None,
+                10,
+                0.5,
+                0.5,
+                FusionMethod::ZScore,
+                None,
+            )
+            .unwrap(),
+        )
+    });
+
+    println!(
+        "{{\"n_docs\":{},\"n_queries\":{},\"dim\":{},\"build_s\":{:.3},\"results\":[{}]}}",
+        n,
+        ds.n_queries,
+        d,
+        build_s,
+        rows.join(",")
+    );
+}
+
 fn main() {
     let args: Vec<String> = env::args().collect();
     let mode = arg_value(&args, "--mode").unwrap_or_else(|| {
-        eprintln!("Usage: hisamdb_bench --mode <suite1|suite2|suite3|lifecycle-build|lifecycle-reload> ...");
+        eprintln!("Usage: hisamdb_bench --mode <suite1|suite2|suite3|lifecycle-build|lifecycle-reload|cold-disk|beir> ...");
         std::process::exit(1);
     });
 
@@ -770,6 +1075,21 @@ fn main() {
             let db_dir = arg_value(&args, "--db-dir").expect("--db-dir required");
             let idx = arg_value(&args, "--index").unwrap_or_else(|| "flat".into());
             run_lifecycle_reload(Path::new(&data), Path::new(&db_dir), &idx);
+        }
+        "cold-disk" => {
+            let data = arg_value(&args, "--data").expect("--data required");
+            let clusters: usize = arg_value(&args, "--clusters")
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(128);
+            let nprobe: usize = arg_value(&args, "--nprobe")
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(8);
+            let work = arg_value(&args, "--work-dir").unwrap_or_else(|| ".".into());
+            run_cold_disk(Path::new(&data), clusters, nprobe, Path::new(&work));
+        }
+        "beir" => {
+            let data = arg_value(&args, "--data").expect("--data required");
+            run_beir(Path::new(&data));
         }
         other => {
             eprintln!("Unknown mode: {other}");

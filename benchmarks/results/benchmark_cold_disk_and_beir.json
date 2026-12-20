@@ -1,0 +1,264 @@
+{
+  "meta": {
+    "python_version": "3.11.9",
+    "hisamdb_python_version": "1.1.0",
+    "hisamdb_rust_version": "1.2.1",
+    "numpy": "2.0.2",
+    "faiss": "1.13.2",
+    "python_native_simd_disabled": true,
+    "direct_io_flag": "FILE_FLAG_NO_BUFFERING",
+    "os": "Windows-10-10.0.26300-SP0",
+    "cpu_logical_cores": 12,
+    "ram_total_gb": 15.73,
+    "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+    "timestamp": "2026-12-20 11:23:13"
+  },
+  "cold_disk_index": [
+    {
+      "label": "100K × 128D",
+      "rust": {
+        "n_vectors": 100000,
+        "dim": 128,
+        "n_queries": 100,
+        "clusters": 128,
+        "nprobe": 8,
+        "direct_io": true,
+        "build_s": 0.97,
+        "index_ram_mb": 1.21,
+        "file_size_mb": 48.83,
+        "warm_p50_ms": 2.7664,
+        "warm_p95_ms": 4.2573,
+        "warm_mean_ms": 2.7575,
+        "warm_qps": 362.6,
+        "warm_recall_at_10": 1.0,
+        "warm_avg_mb_read": 3.034,
+        "cold_p50_ms": 7.4992,
+        "cold_p95_ms": 9.0462,
+        "cold_mean_ms": 8.0923,
+        "cold_qps": 123.6,
+        "cold_recall_at_10": 1.0,
+        "avg_mb_read_per_query": 3.065
+      },
+      "python_warm_mmap": {
+        "build_s": 2.795,
+        "index_ram_mb": 1.59,
+        "file_size_mb": 48.83,
+        "warm_p50_ms": 2.7758,
+        "warm_p95_ms": 6.1328,
+        "warm_mean_ms": 3.0956,
+        "warm_qps": 320.7,
+        "warm_recall_at_10": 1.0
+      }
+    },
+    {
+      "label": "50K × 768D",
+      "rust": {
+        "n_vectors": 50000,
+        "dim": 768,
+        "n_queries": 100,
+        "clusters": 128,
+        "nprobe": 8,
+        "direct_io": true,
+        "build_s": 3.163,
+        "index_ram_mb": 0.95,
+        "file_size_mb": 146.49,
+        "warm_p50_ms": 7.8957,
+        "warm_p95_ms": 11.9618,
+        "warm_mean_ms": 7.9137,
+        "warm_qps": 126.3,
+        "warm_recall_at_10": 1.0,
+        "warm_avg_mb_read": 9.659,
+        "cold_p50_ms": 14.1413,
+        "cold_p95_ms": 21.3315,
+        "cold_mean_ms": 15.2072,
+        "cold_qps": 65.8,
+        "cold_recall_at_10": 1.0,
+        "avg_mb_read_per_query": 9.69
+      },
+      "python_warm_mmap": {
+        "build_s": 10.956,
+        "index_ram_mb": 1.14,
+        "file_size_mb": 146.48,
+        "warm_p50_ms": 3.1289,
+        "warm_p95_ms": 7.3465,
+        "warm_mean_ms": 3.761,
+        "warm_qps": 264.7,
+        "warm_recall_at_10": 1.0
+      }
+    },
+    {
+      "label": "1M × 128D",
+      "rust": {
+        "n_vectors": 1000000,
+        "dim": 128,
+        "n_queries": 50,
+        "clusters": 256,
+        "nprobe": 16,
+        "direct_io": true,
+        "build_s": 6.917,
+        "index_ram_mb": 11.57,
+        "file_size_mb": 488.29,
+        "warm_p50_ms": 15.7768,
+        "warm_p95_ms": 34.2698,
+        "warm_mean_ms": 18.1243,
+        "warm_qps": 55.2,
+        "warm_recall_at_10": 1.0,
+        "warm_avg_mb_read": 31.411,
+        "cold_p50_ms": 24.23,
+        "cold_p95_ms": 33.2365,
+        "cold_mean_ms": 25.3177,
+        "cold_qps": 39.5,
+        "cold_recall_at_10": 1.0,
+        "avg_mb_read_per_query": 31.474
+      },
+      "python_warm_mmap": {
+        "build_s": 4.859,
+        "index_ram_mb": 15.39,
+        "file_size_mb": 488.28,
+        "warm_p50_ms": 5.5667,
+        "warm_p95_ms": 14.8624,
+        "warm_mean_ms": 7.0026,
+        "warm_qps": 142.6,
+        "warm_recall_at_10": 1.0
+      }
+    }
+  ],
+  "beir_scifact": {
+    "dataset": "BEIR SciFact (test split)",
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "embed_dim": 384,
+    "n_docs": 5183,
+    "n_queries": 300,
+    "embed_s": 303.28,
+    "bm25_k1": 1.5,
+    "bm25_b": 0.75,
+    "rrf_k": 60,
+    "candidate_pool": 50,
+    "rust": {
+      "n_docs": 5183,
+      "n_queries": 300,
+      "dim": 384,
+      "build_s": 1.113,
+      "results": [
+        {
+          "mode": "Dense-Only (all-MiniLM-L6-v2)",
+          "p50_ms": 0.8799,
+          "p95_ms": 1.2644,
+          "mean_ms": 0.9201,
+          "qps": 1086.8,
+          "ndcg_at_10": 0.6451,
+          "recall_at_10": 0.7833,
+          "mrr_at_10": 0.6047,
+          "hit_at_10": 0.7933
+        },
+        {
+          "mode": "BM25-Only (Okapi BM25)",
+          "p50_ms": 0.1923,
+          "p95_ms": 0.2968,
+          "mean_ms": 0.1977,
+          "qps": 5059.1,
+          "ndcg_at_10": 0.665,
+          "recall_at_10": 0.7816,
+          "mrr_at_10": 0.6342,
+          "hit_at_10": 0.8
+        },
+        {
+          "mode": "Hybrid (Dense + BM25, RRF k=60)",
+          "p50_ms": 1.1797,
+          "p95_ms": 1.8097,
+          "mean_ms": 1.243,
+          "qps": 804.5,
+          "ndcg_at_10": 0.6876,
+          "recall_at_10": 0.8312,
+          "mrr_at_10": 0.6461,
+          "hit_at_10": 0.8467
+        },
+        {
+          "mode": "Hybrid (Dense + BM25, Min-Max)",
+          "p50_ms": 1.1006,
+          "p95_ms": 1.637,
+          "mean_ms": 1.1773,
+          "qps": 849.4,
+          "ndcg_at_10": 0.7134,
+          "recall_at_10": 0.831,
+          "mrr_at_10": 0.6807,
+          "hit_at_10": 0.8467
+        },
+        {
+          "mode": "Hybrid (Dense + BM25, Z-Score)",
+          "p50_ms": 1.1957,
+          "p95_ms": 2.1806,
+          "mean_ms": 1.3366,
+          "qps": 748.2,
+          "ndcg_at_10": 0.705,
+          "recall_at_10": 0.8299,
+          "mrr_at_10": 0.6706,
+          "hit_at_10": 0.8467
+        }
+      ]
+    },
+    "python": {
+      "n_docs": 5183,
+      "n_queries": 300,
+      "dim": 384,
+      "build_s": 4.357,
+      "results": [
+        {
+          "mode": "Dense-Only (all-MiniLM-L6-v2)",
+          "p50_ms": 1.212,
+          "p95_ms": 2.0009,
+          "mean_ms": 1.3113,
+          "qps": 762.6,
+          "ndcg_at_10": 0.6451,
+          "recall_at_10": 0.7833,
+          "mrr_at_10": 0.6047,
+          "hit_at_10": 0.7933
+        },
+        {
+          "mode": "BM25-Only (Okapi BM25)",
+          "p50_ms": 0.6084,
+          "p95_ms": 1.0795,
+          "mean_ms": 0.6442,
+          "qps": 1552.3,
+          "ndcg_at_10": 0.665,
+          "recall_at_10": 0.7816,
+          "mrr_at_10": 0.6342,
+          "hit_at_10": 0.8
+        },
+        {
+          "mode": "Hybrid (Dense + BM25, RRF k=60)",
+          "p50_ms": 2.2969,
+          "p95_ms": 3.4333,
+          "mean_ms": 2.3881,
+          "qps": 418.7,
+          "ndcg_at_10": 0.6852,
+          "recall_at_10": 0.8279,
+          "mrr_at_10": 0.6438,
+          "hit_at_10": 0.8433
+        },
+        {
+          "mode": "Hybrid (Dense + BM25, Min-Max)",
+          "p50_ms": 2.1998,
+          "p95_ms": 2.7894,
+          "mean_ms": 2.2397,
+          "qps": 446.5,
+          "ndcg_at_10": 0.7143,
+          "recall_at_10": 0.831,
+          "mrr_at_10": 0.6818,
+          "hit_at_10": 0.8467
+        },
+        {
+          "mode": "Hybrid (Dense + BM25, Z-Score)",
+          "p50_ms": 2.7101,
+          "p95_ms": 4.2984,
+          "mean_ms": 2.9236,
+          "qps": 342.0,
+          "ndcg_at_10": 0.705,
+          "recall_at_10": 0.8299,
+          "mrr_at_10": 0.6706,
+          "hit_at_10": 0.8467
+        }
+      ]
+    }
+  }
+}

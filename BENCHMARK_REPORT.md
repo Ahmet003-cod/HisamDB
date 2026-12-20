@@ -351,3 +351,40 @@ Canlı yerel Uvicorn sunucusu (`SHA-256 Bearer Auth` + Pydantic v2 doğrulama + 
 - **GIL'siz Çok Çekirdek (`256 sorgu × 1/4/8t`):** Rust `HNSW` **`16,301 QPS` (5.41x)**, `IVF-PQ` **`15,916 QPS` (17.63x vs Python)**, `IVF` **`7,211 QPS` (6.37x vs Python)**, `Flat` **`614.3 QPS` (6.03x ölçeklenme)**.
 - **Türkçe Hibrit RAG (`10K` doküman, RRF):** Rust **`0.249 ms` (`3,814 QPS`, Hit@10=`0.68`)** vs Python `1.183 ms` (`819 QPS`, Hit@10=`0.71`) — **4.76x düşük P50**.
 - **İzole Süreç RAM & Yaşam Döngüsü (`100K × 128D`):** `DiskIndex` RSS **`26.49 MB`** (vs Python `106.13 MB`, **4.01x düşük**), `Flat` RSS **`73.93 MB`** (vs `150.53 MB`, **2.04x düşük**), toplu ekleme **`1,457,641 v/s` (21.7x)**, Tombstone+WAL silme P50 **`14.3 µs` / `30.6 µs`**, `DiskIndex` soğuk açılış **`60.0 ms` (2.10x hızlı)**, disk boyutu **`49.87 MB` / `99.90 MB`** (Python `55.50 MB` / `105.92 MB`).
+
+---
+
+## 12. True Cold-Cache `DiskIndex` (Direct I/O) & BEIR `SciFact` Hybrid RAG (`v1.2.1`, `2026-12-20`)
+
+*Ölçüm betiği: [`benchmarks/run_benchmarks_cold_disk_and_beir.py`](benchmarks/run_benchmarks_cold_disk_and_beir.py) · Ham veriler: [`benchmarks/results/benchmark_cold_disk_and_beir.json`](benchmarks/results/benchmark_cold_disk_and_beir.json) · [`.csv`](benchmarks/results/benchmark_cold_disk_and_beir.csv) · Grafik: [`docs/assets/cold_disk_and_beir_scifact.png`](docs/assets/cold_disk_and_beir_scifact.png).*
+
+![HisamDB v1.2.1 Cold-Cache DiskIndex Direct I/O & BEIR SciFact Hybrid RAG](docs/assets/cold_disk_and_beir_scifact.png)
+
+### 12.1. Warm OS Page Cache vs True Cold-Cache Direct I/O (`FILE_FLAG_NO_BUFFERING`)
+
+Önceki `v1.0.0` `1M × 128D` `DiskIndex` ölçümündeki **`9.56 ms`** sonucu, `build()` sonrası **sıcak (warm) OS page cache** üzerinde ve **dense-only `Recall@10 = 1.000`** ile alınmıştı. Üretim ortamındaki soğuk disk davranışını dürüstçe ölçmek için Rust `DiskIndex::load_direct()` katmanına 4096-byte hizalı **unbuffered Direct I/O (`FILE_FLAG_NO_BUFFERING` / `O_DIRECT`)** eklendi ve tüm soğuk ölçümler **sıfır warmup** ile doğrudan depolama biriminden okundu:
+
+| Ölçek (`C`, `nprobe`) | Disk (MB) | Okunan Veri / Sorgu | Python Warm MMap `P50 / P95` (RAM) | Rust Warm Buffered `P50 / P95` (RAM) | Rust Cold Direct I/O `P50 / P95` (QPS) | Soğuk / Sıcak (Rust) | Dense R@10 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **`100K × 128D`** (`128, 8`, 100q) | `48.83` | `3.065 MB/q` | `2.776 / 6.133 ms` (`1.59 MB`) | `2.766 / 4.257 ms` (`1.21 MB`) | **`7.499 / 9.046 ms`** (`123.6 QPS`) | `2.71x` | `1.000` |
+| **`50K × 768D`** (`128, 8`, 100q) | `146.49` | `9.690 MB/q` | `3.129 / 7.347 ms` (`1.14 MB`) | `7.896 / 11.962 ms` (`0.95 MB`) | **`14.141 / 21.332 ms`** (`65.8 QPS`) | `1.79x` | `1.000` |
+| **`1M × 128D`** (`256, 16`, 50q) | `488.29` | `31.474 MB/q` | `5.567 / 14.862 ms` (`15.39 MB`) | `15.777 / 34.270 ms` (`11.57 MB`) | **`24.230 / 33.237 ms`** (`39.5 QPS`) | `1.54x` | `1.000` |
+
+> **Dürüst Mühendislik Notu:** `1M × 128D` ölçeğinde sıcak OS önbellekli Python MMap (`5.57 ms`), tamponlu Rust `seek_read` (`15.78 ms`) değerinden daha hızlıdır; bunun nedeni `mmap` sıfır-kopya sayfa erişimi + çok iş parçacıklı OpenBLAS'ın, tek iş parçacıklı `seek_read` → `DISK_READ_BUF` kullanıcı alanı kopyasından kaçınmasıdır. Gerçek soğuk önbellekte (`FILE_FLAG_NO_BUFFERING`) ise **`31.47 MB/sorgu`** doğrudan SSD'den okunduğunda tipik gecikme **`24.23 ms` P50 (`33.24 ms` P95)** seviyesindedir ve tüm ölçeklerde indeks RAM'i **`0.95–15.39 MB`** aralığında kalır.
+
+### 12.2. Resmi `BEIR SciFact` Hibrit RAG Değerlendirmesi (`5,183` Makale, `300` Test Sorgusu)
+
+Sentetik veri yerine resmi **`BEIR SciFact`** test kümesi (`qrels/test.tsv`, `sentence-transformers/all-MiniLM-L6-v2` 384D embedding, `k1=1.5, b=0.75, rrf_k=60, candidate_pool=50`) üzerinde hem Rust hem Python/NumPy aynı Python IR değerlendiricisiyle ölçüldü:
+
+| Arama Modu | Rust `nDCG@10` | Rust `Recall@10` | Rust `MRR@10` | Rust `Hit@10` | Rust `P50` (QPS) | Python `nDCG@10` | Python `Recall@10` | Python `P50` (QPS) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Dense-Only (`all-MiniLM-L6-v2`)** | `0.6451` | `0.7833` | `0.6047` | `0.7933` | `0.880 ms` (`1,086.8`) | `0.6451` | `0.7833` | `1.212 ms` (`762.6`) |
+| **BM25-Only (Okapi BM25)** | `0.6650` | `0.7816` | `0.6342` | `0.8000` | **`0.192 ms`** (`5,059.1`) | `0.6650` | `0.7816` | `0.608 ms` (`1,552.3`) |
+| **Hybrid (`Dense + BM25`, RRF `k=60`)** | `0.6876` | **`0.8312`** | `0.6461` | **`0.8467`** | `1.180 ms` (`804.5`) | `0.6852` | `0.8279` | `2.297 ms` (`418.7`) |
+| **Hybrid (`Dense + BM25`, Min-Max)** | **`0.7134`** | `0.8310` | **`0.6807`** | **`0.8467`** | **`1.101 ms`** (`849.4`) | **`0.7143`** | `0.8310` | `2.200 ms` (`446.5`) |
+| **Hybrid (`Dense + BM25`, Z-Score)** | `0.7050` | `0.8299` | `0.6706` | **`0.8467`** | `1.196 ms` (`748.2`) | `0.7050` | `0.8299` | `2.710 ms` (`342.0`) |
+
+> **Öne Çıkanlar:**
+> - **Hibrit Arama gerçek RAG verisinde belirgin biçimde kazandırıyor:** `RRF (k=60)` yalnızca vektöre göre `Recall@10`'u **`0.7833 → 0.8312` (+4.79 pp)** ve `Hit@10`'u **`0.7933 → 0.8467` (+5.34 pp)** yükseltiyor.
+> - **Bilimsel literatür sorgularında skor normalizasyonu fark yaratıyor:** `Min-Max` füzyon `nDCG@10`'u **`0.6451 → 0.7134` (+6.83 pp, Python `0.7143`)** ve `MRR@10`'u **`0.6047 → 0.6807` (+7.60 pp)** seviyesine taşıyor.
+> - **Rust vs Python paritesi:** İki bağımsız uygulama `Dense`, `BM25` ve `Z-Score`'da birebir aynı skoru üretirken (`RRF`/`Min-Max` eşitlik bozma farkı ≤ `0.003`), Rust hibrit aramada **~2x daha düşük P50** gecikme sunuyor (`1.10–1.20 ms` vs `2.20–2.71 ms`).

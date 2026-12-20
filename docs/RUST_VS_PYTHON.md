@@ -108,3 +108,23 @@ Her ölçüm **tamamen yeni ve izole bir işletim sistemi sürecinde** alındı 
 ### Kısa Özet
 - **Yapay zekâ / LLM / LangChain / LlamaIndex projeleri geliştiriyorsanız** → **`pip install hisamdb`** (Python Edition).
 - **Maksimum hız, GIL'siz çok çekirdekli ölçeklenme, 26 MB süreç RAM'i ve sıfır harici bağımlılık istiyorsanız** → **`rust/hisamdb-rs/`** (Native Rust Edition).
+
+---
+
+## 6. `v1.2.1` Ek Doğrulama: Gerçek Soğuk Disk (`Direct I/O`) & Resmi `BEIR SciFact` Hibrit RAG
+
+![HisamDB v1.2.1 Cold-Cache DiskIndex Direct I/O ve BEIR SciFact Hibrit RAG](assets/cold_disk_and_beir_scifact.png)
+
+*Ham veriler: [`benchmarks/results/benchmark_cold_disk_and_beir.json`](../benchmarks/results/benchmark_cold_disk_and_beir.json) · [`.csv`](../benchmarks/results/benchmark_cold_disk_and_beir.csv) · Tam rapor: [`BENCHMARK_REPORT.md` Bölüm 12](../BENCHMARK_REPORT.md).*
+
+- **Gerçek Soğuk Önbellek `DiskIndex` (`FILE_FLAG_NO_BUFFERING`, 0 warmup, Dense `Recall@10 = 1.000`):**
+  - `100K × 128D` (`3.065 MB/q`): Rust Warm **`2.77 ms`** → Cold **`7.50 ms`** (P95 `9.05 ms`), Python Warm MMap `2.78 ms`.
+  - `50K × 768D` (`9.690 MB/q`): Rust Warm **`7.90 ms`** → Cold **`14.14 ms`** (P95 `21.33 ms`), Python Warm MMap `3.13 ms`.
+  - `1M × 128D` (`31.474 MB/q`): Rust Warm **`15.78 ms`** → Cold **`24.23 ms`** (P95 `33.24 ms`), Python Warm MMap `5.57 ms` (`11.57 MB` / `15.39 MB` indeks RAM).
+  - *Sıcak önbellekte Python MMap sıfır-kopya sayfa erişimi + çoklu çekirdekli OpenBLAS sayesinde tamponlu Rust `seek_read` kopyasından daha hızlıdır; gerçek soğuk diskte (`FILE_FLAG_NO_BUFFERING`) belirleyici maliyet SSD'den okunan MB/sorgu miktarıdır.*
+- **Resmi `BEIR SciFact` (`5,183` makale, `300` test sorgusu, `all-MiniLM-L6-v2` 384D):**
+  - `Dense-Only`: `nDCG@10 = 0.6451`, `Recall@10 = 0.7833`, `Hit@10 = 0.7933` (Rust `0.88 ms`, Py `1.21 ms`).
+  - `BM25-Only`: `nDCG@10 = 0.6650`, `Recall@10 = 0.7816`, `Hit@10 = 0.8000` (Rust `0.19 ms`, Py `0.61 ms`).
+  - `Hybrid RRF (k=60)`: `nDCG@10 = 0.6876`, **`Recall@10 = 0.8312` (+4.79 pp)**, **`Hit@10 = 0.8467`** (Rust `1.18 ms`, Py `2.30 ms`).
+  - `Hybrid Min-Max`: **`nDCG@10 = 0.7134` (+6.83 pp, Py `0.7143`)**, `Recall@10 = 0.8310`, `MRR@10 = 0.6807` (Rust `1.10 ms`, Py `2.20 ms`).
+  - `Hybrid Z-Score`: `nDCG@10 = 0.7050`, `Recall@10 = 0.8299`, `MRR@10 = 0.6706` (Rust `1.20 ms`, Py `2.71 ms`).
